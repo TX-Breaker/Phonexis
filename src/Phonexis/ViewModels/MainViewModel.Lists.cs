@@ -77,6 +77,8 @@ public partial class MainViewModel
         };
     }
 
+    /// <summary>Rail button (OpenPlaylistImportCommand, no parameter) and dropped playlist links (with the URL).</summary>
+    [RelayCommand]
     public void OpenPlaylistImport(string? initialUrl = null)
     {
         var dialog = new Views.PlaylistImportDialog(_playlistImporter, initialUrl) { Owner = Application.Current.MainWindow };

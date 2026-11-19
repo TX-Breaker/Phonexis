@@ -323,5 +323,17 @@
   "AlwaysPreferFormat": "Probar siempre primero {0}",
   "ApiKeyOptionalLabel": "Clave API de YouTube (opcional)",
   "ShowFullDescription": "Mostrar la descripción completa",
-  "HideFullDescription": "Ocultar descripción"
+  "HideFullDescription": "Ocultar descripción",
+
+  "UpdateAvailableFormat": "Phonexis {0} está disponible. Tienes la {1}.",
+  "UpdateDownloadFormat": "Descargar la {0}",
+  "UpdateWhatsNew": "Novedades",
+  "UpdateSkip": "Omitir esta versión",
+  "UpdateCheckNow": "Buscar actualizaciones",
+  "UpdateChecking": "Consultando GitHub…",
+  "UpdateFoundSeeBanner": "Hay una versión más nueva: mira el aviso en la ventana principal.",
+  "UpdateCheckFailed": "GitHub no responde. Inténtalo más tarde.",
+  "UpdateUpToDateFormat": "Tienes la última versión ({0}).",
+  "CheckUpdatesSetting": "Buscar actualizaciones al iniciar",
+  "CheckUpdatesHint": "Al iniciar, pregunta a GitHub por la última versión de Phonexis y muestra un aviso si hay una más nueva. No se envía nada más."
 }

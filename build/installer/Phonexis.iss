@@ -4,10 +4,11 @@
 ;
 ; Installs per user by default (no admin prompt, into %LOCALAPPDATA%\Programs\Phonexis);
 ; the first page lets the user switch to an install for all users.
-; User data (%LOCALAPPDATA%\Phonexis: settings, keys, cache, sessions) is never removed.
+; User data (%LOCALAPPDATA%\Phonexis\V3 since 3.0.1, copied once from ...\V2: settings, keys, cache, sessions)
+; is never removed.
 
 #define AppName "Phonexis"
-#define AppVersion "3.0.0"
+#define AppVersion "3.0.1"
 #define AppPublisher "TX-Breaker"
 #define AppUrl "https://github.com/TX-Breaker/Phonexis"
 #define AppExe "Phonexis.exe"

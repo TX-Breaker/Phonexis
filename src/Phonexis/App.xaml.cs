@@ -11,10 +11,25 @@ public partial class App : Application
 {
     public static IServiceProvider Services { get; private set; } = null!;
 
+    private SingleInstance? _instance;
+
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
 
+        // A second launch hands its list to the window already open and leaves.
+        var file = e.Args.FirstOrDefault(File.Exists) is { } arg ? Path.GetFullPath(arg) : null;
+        _instance = new SingleInstance(AppPaths.Root);
+        if (!_instance.IsFirst && _instance.SendToFirst(file))
+        {
+            Shutdown();
+            return;
+        }
+
+        // 3.0.1 moved the data from ...\Phonexis\V2 to ...\V3: copy it over once (a custom folder is left alone).
+        var migrated = AppPaths.UsesCustomRoot
+            ? Array.Empty<string>()
+            : AppPaths.MigrateFromV2(AppPaths.LegacyV2Root, AppPaths.Root);
         AppPaths.EnsureDirectories();
 
         var services = new ServiceCollection();
@@ -32,6 +47,7 @@ public partial class App : Application
 
         var log = Services.GetRequiredService<ILogService>();
         log.Info($"Phonexis {AppInfo.Version} starting");
+        if (migrated.Count > 0) log.Info($"Data copied from {AppPaths.LegacyV2Root}: {string.Join(", ", migrated)}");
 
         DispatcherUnhandledException += OnUnhandledException;
 
@@ -47,9 +63,42 @@ public partial class App : Application
         window.Show();
 
         // "Open with Phonexis" / double-click on a .phonexis or .txt list.
-        var file = e.Args.FirstOrDefault(File.Exists);
+        var viewModel = Services.GetRequiredService<MainViewModel>();
         if (file != null)
-            window.Dispatcher.BeginInvoke(() => Services.GetRequiredService<MainViewModel>().LoadFileFromPath(file));
+            window.Dispatcher.BeginInvoke(() => viewModel.LoadFileFromPath(file));
+
+        // Tell people on an old version that a new one exists (GitHub Releases, once per start, in the background).
+        window.Dispatcher.BeginInvoke(async () =>
+        {
+            await Task.Delay(TimeSpan.FromSeconds(4));
+            await viewModel.CheckForUpdatesAsync(manual: false);
+        }, DispatcherPriority.ApplicationIdle);
+
+        if (_instance.IsFirst)
+            _instance.Listen(message => window.Dispatcher.BeginInvoke(() =>
+            {
+                BringToFront(window);
+                if (message != SingleInstance.ActivateMessage && File.Exists(message))
+                {
+                    log.Info($"List handed over by a second launch: {message}");
+                    viewModel.LoadFileFromPath(message);
+                }
+            }));
+    }
+
+    private static void BringToFront(Window window)
+    {
+        if (window.WindowState == WindowState.Minimized) window.WindowState = WindowState.Normal;
+        window.Activate();
+        window.Topmost = true;   // Activate alone may only flash the taskbar button
+        window.Topmost = false;
+        window.Focus();
+    }
+
+    protected override void OnExit(ExitEventArgs e)
+    {
+        _instance?.Dispose();
+        base.OnExit(e);
     }
 
     private void OnUnhandledException(object sender, DispatcherUnhandledExceptionEventArgs e)
@@ -62,7 +111,9 @@ public partial class App : Application
 
 public static class AppInfo
 {
-    public const string Version = "3.0.0";
-    public const string GitHubUrl = "https://github.com/TX-Breaker/Phonexis";
+    public const string Version = "3.0.1";
+    public const string GitHubOwner = "TX-Breaker";
+    public const string GitHubRepo = "Phonexis";
+    public const string GitHubUrl = "https://github.com/" + GitHubOwner + "/" + GitHubRepo;
     public const string ApiKeyHelpUrl = "https://developers.google.com/youtube/v3/getting-started";
 }

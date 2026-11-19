@@ -709,7 +709,7 @@ public partial class MainViewModel : ObservableObject
     [RelayCommand]
     private void OpenAbout()
     {
-        new Views.AboutDialog { Owner = Application.Current.MainWindow }.ShowDialog();
+        new Views.AboutDialog(() => CheckForUpdatesAsync(manual: true)) { Owner = Application.Current.MainWindow }.ShowDialog();
     }
 
     [RelayCommand]

@@ -34,4 +34,11 @@ public class AppSettings
     public bool CleanFileNamesRemoveMixTags { get; set; }
 
     public DownloadOptions Download { get; set; } = new();
+
+    /// <summary>Ask GitHub Releases for a newer version at startup (nothing else is sent).</summary>
+    public bool CheckForUpdates { get; set; } = true;
+    public DateTimeOffset? LastUpdateCheckUtc { get; set; }
+
+    /// <summary>"Skip this version": no banner for this one, the next release shows again.</summary>
+    public string? SkippedUpdateVersion { get; set; }
 }

@@ -245,6 +245,8 @@
 
     <!-- Square icon button: Content is an MDL2 glyph -->
     <Style x:Key="Button.Icon" TargetType="ButtonBase" BasedOn="{StaticResource Button.Ghost}">
+        <!-- A glyph is not a name: screen readers and UI automation read the tooltip instead -->
+        <Setter Property="AutomationProperties.Name" Value="{Binding ToolTip, RelativeSource={RelativeSource Self}}"/>
         <Setter Property="FontFamily" Value="{StaticResource Font.Icon}"/>
         <Setter Property="FontSize" Value="15"/>
         <Setter Property="Padding" Value="0"/>
@@ -261,6 +263,8 @@
 
     <!-- Obi rail button: white glyph on the purple band -->
     <Style x:Key="Button.Rail" TargetType="ButtonBase">
+        <!-- A glyph is not a name: screen readers and UI automation read the tooltip instead -->
+        <Setter Property="AutomationProperties.Name" Value="{Binding ToolTip, RelativeSource={RelativeSource Self}}"/>
         <Setter Property="FontFamily" Value="{StaticResource Font.Icon}"/>
         <Setter Property="FontSize" Value="17"/>
         <Setter Property="Width" Value="44"/>

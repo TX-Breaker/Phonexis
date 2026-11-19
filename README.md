@@ -127,7 +127,15 @@ Shortcuts pause while you type in a text box or have a drop-down open.
 - **`.phonexis` lists** are readable JSON. They keep what a `.txt` loses: the audio file each line came from, edited queries, picks and download state. Save one with *Save list…* (`Ctrl+Shift+S`). The audio-folder dialog saves straight to `.phonexis`.
 - **Name cleanup before searching** (Settings › General): track numbers, bitrates, codec names, underscores and promo tags are dropped from the query, never from the title in the queue. Removing mix/version tags like `(Original Mix)` is a separate, off-by-default option — they can change which video is the right one.
 - **YouTube playlist import** (rail button, or drop a playlist link on the window): every video of a public playlist becomes a song (`Channel - Title`), read through YouTube's public pages with no API key and no quota. With *Use the playlist videos as the picks* the songs are marked done immediately — handy to export or download an existing playlist.
-- **Your data** (settings, encrypted keys, session, search cache, log) lives in `%LOCALAPPDATA%\Phonexis\V2`. To use a separate folder (portable use, demos, tests), start Phonexis with the `PHONEXIS_DATA_DIR` environment variable set.
+- **Your data** (settings, encrypted keys, session, search cache, log) lives in `%LOCALAPPDATA%\Phonexis\V3` (copied once from `...\V2` on the first start of 3.0.1; the V2 folder is left as it was). To use a separate folder (portable use, demos, tests), start Phonexis with the `PHONEXIS_DATA_DIR` environment variable set.
+
+- **One window at a time:** opening a list while Phonexis is open hands it to the open window instead of starting a second copy.
+
+## Updates
+
+Phonexis checks GitHub Releases at startup and shows a banner when a newer version exists: *Download* gets the right file for your copy (installer or single exe), *What's new* opens the release notes, *Skip this version* hides that one. Check by hand from **About › Check for updates**, or turn the startup check off in **Settings › General**. Only the request to GitHub is made; nothing about you or your lists is sent.
+
+The check lives in the platform-neutral `Phonexis.Core` library and already picks files for Windows, macOS and Linux (x64 and arm64) by name, so future builds for other systems only need to follow the naming in [docs/RELEASING.md](docs/RELEASING.md).
 
 ## FAQ
 
@@ -177,14 +185,15 @@ They run offline and write only to `%TEMP%`. Set `PHONEXIS_LIVE_TESTS=1` to also
 - The "Obi" design system is documented in [DESIGN.md](DESIGN.md)
 
 ```
+src/Phonexis.Core/      platform-neutral (net8.0): Updates/ (GitHub Releases check, per-OS file pick)
 src/Phonexis/
 ├── Models/        SongItem, SearchResult, SearchEngine, SessionState, AppSettings, DownloadOptions
 ├── Services/      YouTubeService, CacheService, ApiKeyStore, SessionService, ListFileService,
-│                  ResultRanker, SettingsService, ThemeService, I18n, LogService
+│                  ResultRanker, SettingsService, ThemeService, I18n, LogService, SingleInstance
 │   ├── Search/    SearchChain, FreeSearchProvider
 │   ├── Downloads/ downloaders (built-in, yt-dlp, JDownloader, link handoff), naming, Rename & archive
 │   └── Previews/  storyboard frames for hover previews
-├── ViewModels/    MainViewModel (+ Search, Downloads, Keyboard, Lists, Preselect partials)
+├── ViewModels/    MainViewModel (+ Search, Updates, Downloads, Keyboard, Lists, Preselect partials)
 ├── Views/         Settings, About, EditQuery, FilenameExtractor, Archive, Onboarding, Preview dialogs
 ├── Helpers/       converters, Motion (animations), WindowChromeHelper, ThumbnailPreview
 ├── Themes/        Colors.Light / Colors.Dark / Styles

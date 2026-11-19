@@ -54,6 +54,7 @@ public partial class SettingsDialog : Window
         TestModeCheck.IsChecked = s.TestMode;
         CacheOnlyCheck.IsChecked = s.CacheOnlyMode;
         PreselectCheck.IsChecked = s.AutoPreselect;
+        CheckUpdatesCheck.IsChecked = s.CheckForUpdates;
         CleanNamesCheck.IsChecked = s.CleanFileNames;
         StripMixTagsCheck.IsChecked = s.CleanFileNamesRemoveMixTags;
 
@@ -115,6 +116,7 @@ public partial class SettingsDialog : Window
         _settings.Settings.TestMode = TestModeCheck.IsChecked == true;
         _settings.Settings.CacheOnlyMode = CacheOnlyCheck.IsChecked == true;
         _settings.Settings.AutoPreselect = PreselectCheck.IsChecked == true;
+        _settings.Settings.CheckForUpdates = CheckUpdatesCheck.IsChecked == true;
         _settings.Settings.CleanFileNames = CleanNamesCheck.IsChecked == true;
         _settings.Settings.CleanFileNamesRemoveMixTags = StripMixTagsCheck.IsChecked == true;
         _settings.Save();

@@ -374,6 +374,34 @@
 
             <!-- Banners -->
             <StackPanel Grid.Row="1" Margin="32,0,32,0">
+                <!-- A newer release on GitHub -->
+                <Border CornerRadius="8" Padding="16,12" Margin="0,4,0,8" h:Motion.Entrance="Rise"
+                        Background="{DynamicResource Brush.BrandSoft}"
+                        BorderBrush="{DynamicResource Brush.BrandSoftBorder}" BorderThickness="1"
+                        Visibility="{Binding ShowUpdateBanner, Converter={StaticResource BoolToVis}}">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Style="{StaticResource Text.Icon}" Text="&#xE896;" FontSize="16" Margin="0,0,12,0"
+                                   VerticalAlignment="Center" Foreground="{DynamicResource Brush.BrandText}"/>
+                        <TextBlock Grid.Column="1" Style="{StaticResource Text.Body}" Text="{Binding UpdateBannerText}"
+                                   VerticalAlignment="Center" TextWrapping="Wrap"/>
+                        <WrapPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="14,0,0,0">
+                            <Button Style="{StaticResource Button.Primary}" Tag="&#xE896;"
+                                    Command="{Binding DownloadUpdateCommand}" Content="{Binding UpdateDownloadText}"/>
+                            <Button Style="{StaticResource Button.Ghost}" Margin="4,0,0,0"
+                                    Command="{Binding OpenReleaseNotesCommand}" Content="{Binding L[UpdateWhatsNew]}"/>
+                            <Button Style="{StaticResource Button.Ghost}" Margin="4,0,0,0"
+                                    Command="{Binding SkipUpdateCommand}" Content="{Binding L[UpdateSkip]}"/>
+                            <Button Style="{StaticResource Button.Icon}" Margin="2,0,0,0" Content="&#xE711;"
+                                    Command="{Binding DismissUpdateCommand}" ToolTip="{Binding L[Dismiss]}"/>
+                        </WrapPanel>
+                    </Grid>
+                </Border>
+
                 <Border CornerRadius="8" Padding="16,12" Margin="0,4,0,8" h:Motion.Entrance="Rise"
                         Background="{DynamicResource Brush.BrandSoft}"
                         BorderBrush="{DynamicResource Brush.BrandSoftBorder}" BorderThickness="1"

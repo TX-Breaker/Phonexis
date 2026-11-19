@@ -17,6 +17,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\Phonexis\Phonexis.csproj" />
+    <ProjectReference Include="..\..\src\Phonexis.Core\Phonexis.Core.csproj" />
   </ItemGroup>
 
   <ItemGroup>

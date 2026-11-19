@@ -324,5 +324,17 @@
   "AlwaysPreferFormat": "Always try {0} first",
   "ApiKeyOptionalLabel": "YouTube API key (optional)",
   "ShowFullDescription": "Show full description",
-  "HideFullDescription": "Hide description"
+  "HideFullDescription": "Hide description",
+
+  "UpdateAvailableFormat": "Phonexis {0} is available. You have {1}.",
+  "UpdateDownloadFormat": "Download {0}",
+  "UpdateWhatsNew": "What's new",
+  "UpdateSkip": "Skip this version",
+  "UpdateCheckNow": "Check for updates",
+  "UpdateChecking": "Checking GitHub…",
+  "UpdateFoundSeeBanner": "A newer version is available: see the banner in the main window.",
+  "UpdateCheckFailed": "Could not reach GitHub. Try again later.",
+  "UpdateUpToDateFormat": "You have the latest version ({0}).",
+  "CheckUpdatesSetting": "Check for updates at startup",
+  "CheckUpdatesHint": "Asks GitHub for the latest Phonexis release when the app starts and shows a banner when there is a newer one. Nothing else is sent."
 }

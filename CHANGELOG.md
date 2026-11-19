@@ -1,7 +1,12 @@
 # Changelog
 
-## Unreleased
+## 3.0.1
 
+- **Update check:** at startup Phonexis asks GitHub Releases for the latest version and shows a banner when there is a newer one, with *Download* (the right file for this copy: the installer for installed copies, the single exe for portable ones), *What's new* and *Skip this version*. Also *Check for updates* in About, and an on/off switch in Settings › General. Nothing is sent but the request. The check lives in a new platform-neutral `Phonexis.Core` library, ready for future macOS and Linux builds.
+- **One window at a time:** opening a list while Phonexis is already open hands it to the open window (and brings it forward) instead of starting a second copy on the same data.
+- **Own data folder:** data moves to `%LOCALAPPDATA%\Phonexis\V3`. On first start the V2 data (settings, keys, session, cache) is copied once; the V2 folder stays as it was.
+- Fixed: the rail button *Import YouTube playlist* did nothing (its command was never created); a test now checks every command bound in the main window.
+- Rail and icon buttons are announced by name to screen readers.
 - Downloads are tagged with the audio file's metadata: artist, title and embedded cover art are written into the video with a stream-copy FFmpeg pass (no re-encode), before the audio's dates are copied. Best effort — files without tags stay untouched (Settings › Download, on by default).
 - Import a YouTube playlist without an API key: paste a playlist link (rail button) or drop one on the window, and every video becomes a song (`Channel - Title`). Optionally the playlist videos are taken straight as picks, with no searches and no quota.
 - Queries are cleaned before searching: track numbers, bitrates (`320kbps`), codec names, underscores, stray extensions and promo tags like `(Official Video)` are dropped, so file names become precise searches. The title in the queue is never changed. Removing mix/version tags like `(Original Mix)` is a separate option, off by default (Settings › General).
