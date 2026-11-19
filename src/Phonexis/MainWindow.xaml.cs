@@ -163,7 +163,8 @@ public partial class MainWindow : Window
 
     private void Window_DragOver(object sender, DragEventArgs e)
     {
-        e.Effects = GetDroppedTxt(e) != null ? DragDropEffects.Copy : DragDropEffects.None;
+        e.Effects = GetDroppedTxt(e) != null || GetDroppedPlaylistUrl(e) != null
+            ? DragDropEffects.Copy : DragDropEffects.None;
         e.Handled = true;
     }
 
@@ -171,7 +172,14 @@ public partial class MainWindow : Window
     {
         DropOverlay.Visibility = Visibility.Collapsed;
         var path = GetDroppedTxt(e);
-        if (path != null) _viewModel.LoadFileFromPath(path);
+        if (path != null)
+        {
+            _viewModel.LoadFileFromPath(path);
+            return;
+        }
+        // A playlist link dragged from the browser arrives as text: open it prefilled.
+        var url = GetDroppedPlaylistUrl(e);
+        if (url != null) _viewModel.OpenPlaylistImport(url);
     }
 
     private static string? GetDroppedTxt(DragEventArgs e)
@@ -180,5 +188,13 @@ public partial class MainWindow : Window
         var files = (string[]?)e.Data.GetData(DataFormats.FileDrop);
         return files?.FirstOrDefault(f =>
             (Path.GetExtension(f).Equals(".txt", StringComparison.OrdinalIgnoreCase) || ListFileService.IsListFile(f)) && File.Exists(f));
+    }
+
+    private static string? GetDroppedPlaylistUrl(DragEventArgs e)
+    {
+        if (!e.Data.GetDataPresent(DataFormats.UnicodeText)) return null;
+        return PlaylistUrl.TryGetPlaylistId(e.Data.GetData(DataFormats.UnicodeText) as string) is { } id
+            ? $"https://www.youtube.com/playlist?list={id}"
+            : null;
     }
 }

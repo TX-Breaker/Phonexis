@@ -120,6 +120,8 @@
                 <StackPanel Grid.Row="1" HorizontalAlignment="Center">
                     <Button Style="{StaticResource Button.Rail}" Content="&#xE8E5;"
                             Command="{Binding LoadFileCommand}" ToolTip="{Binding L[LoadTxt]}"/>
+                    <Button Style="{StaticResource Button.Rail}" Content="&#xE71B;" Margin="0,4,0,0"
+                            Command="{Binding OpenPlaylistImportCommand}" ToolTip="{Binding L[ImportPlaylist]}"/>
                     <Button Style="{StaticResource Button.Rail}" Content="&#xE8B7;" Margin="0,4,0,0"
                             Command="{Binding OpenExtractorCommand}" ToolTip="{Binding L[CreateTxt]}"/>
                     <Button Style="{StaticResource Button.Rail}" Content="&#xEDE1;" Margin="0,4,0,0"

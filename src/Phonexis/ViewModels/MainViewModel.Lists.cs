@@ -47,6 +47,57 @@ public partial class MainViewModel
         }
     }
 
+    // ===================== YouTube playlist import =====================
+
+    /// <summary>
+    /// Builds a queue from a playlist: plain songs to search, or the playlist videos
+    /// themselves as ready-made picks (no search, no quota).
+    /// </summary>
+    private SessionState StateFromPlaylist(PlaylistImport playlist, bool preselect)
+    {
+        var clean = _settings.Settings.CleanFileNames;
+        var stripMix = _settings.Settings.CleanFileNamesRemoveMixTags;
+        return new SessionState
+        {
+            CurrentIndex = 0,
+            Songs = playlist.Videos.Select(v =>
+            {
+                var title = v.Author.Length > 0 ? $"{v.Author} - {v.Title}" : v.Title;
+                return new SessionSong
+                {
+                    OriginalTitle = title,
+                    Query = clean ? QueryCleaner.Clean(title, stripMix) : title,
+                    Status = preselect ? SongStatus.Done : SongStatus.Pending,
+                    SelectedUrl = preselect ? $"https://www.youtube.com/watch?v={v.VideoId}" : null,
+                    SelectedTitle = preselect ? v.Title : null,
+                    SelectedVideoId = preselect ? v.VideoId : null,
+                    SelectedDurationSeconds = preselect ? v.DurationSeconds : null
+                };
+            }).ToList()
+        };
+    }
+
+    public void OpenPlaylistImport(string? initialUrl = null)
+    {
+        var dialog = new Views.PlaylistImportDialog(_playlistImporter, initialUrl) { Owner = Application.Current.MainWindow };
+        if (dialog.ShowDialog() != true || dialog.Result is not { } import) return;
+
+        if (import.Videos.Count == 0)
+        {
+            MessageBox.Show(I18n.Instance["PlaylistEmpty"], I18n.Instance["Warning"],
+                            MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
+        ApplyState(StateFromPlaylist(import, dialog.PreselectVideos), null);
+        _sourceFilePath = null;
+        SourceFileName = import.PlaylistTitle;
+        MarkDirty();
+        SaveSessionInternal(null);
+        StatusMessage = I18n.Instance.Format("PlaylistLoadedFormat", import.Videos.Count);
+        _log.Info($"Playlist queue '{import.PlaylistTitle}': {import.Videos.Count} songs, preselect={dialog.PreselectVideos}");
+    }
+
     private bool CanSaveList() => HasSongs;
 
     [RelayCommand(CanExecute = nameof(CanSaveList))]

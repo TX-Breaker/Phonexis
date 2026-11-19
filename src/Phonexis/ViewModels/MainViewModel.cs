@@ -34,6 +34,7 @@ public partial class MainViewModel : ObservableObject
     private readonly ISessionService _session;
     private readonly ISettingsService _settings;
     private readonly IThemeService _theme;
+    private readonly IPlaylistImportService _playlistImporter;
     private readonly Services.Downloads.DownloaderRegistry _downloaders;
 
     private readonly List<SearchResult> _allResults = new();
@@ -110,6 +111,7 @@ public partial class MainViewModel : ObservableObject
         ISessionService session,
         ISettingsService settings,
         IThemeService theme,
+        IPlaylistImportService playlistImporter,
         Services.Downloads.DownloaderRegistry downloaders)
     {
         _downloaders = downloaders;
@@ -119,6 +121,7 @@ public partial class MainViewModel : ObservableObject
         _session = session;
         _settings = settings;
         _theme = theme;
+        _playlistImporter = playlistImporter;
 
         _cache.UsageChanged += (_, _) =>
             Application.Current?.Dispatcher.BeginInvoke(UpdateQuotaDisplay);
@@ -256,13 +259,15 @@ public partial class MainViewModel : ObservableObject
     {
         _searchCts?.Cancel();
         Songs.Clear();
+        var clean = _settings.Settings.CleanFileNames;
+        var stripMix = _settings.Settings.CleanFileNamesRemoveMixTags;
         for (var i = 0; i < titles.Count; i++)
         {
             Songs.Add(new SongItem
             {
                 Index = i,
                 OriginalTitle = titles[i],
-                Query = titles[i],
+                Query = clean ? QueryCleaner.Clean(titles[i], stripMix) : titles[i],
                 SourceAudioPath = audioPaths != null && i < audioPaths.Count ? audioPaths[i] : null
             });
         }

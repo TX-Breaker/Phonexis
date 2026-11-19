@@ -27,5 +27,11 @@ public class AppSettings
     /// <summary>Highlight the most likely result for each song (Enter picks it).</summary>
     public bool AutoPreselect { get; set; } = true;
 
+    /// <summary>Strip file-name noise (track numbers, bitrates, promo tags) from search queries.</summary>
+    public bool CleanFileNames { get; set; } = true;
+
+    /// <summary>Also drop mix/version tags — off by default, they can change the right pick.</summary>
+    public bool CleanFileNamesRemoveMixTags { get; set; }
+
     public DownloadOptions Download { get; set; } = new();
 }

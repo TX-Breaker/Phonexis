@@ -27,6 +27,7 @@ public sealed class BuiltinDownloader : IVideoDownloader
     public async Task RunAsync(IReadOnlyList<DownloadJob> jobs, DownloadOptions options, IDownloadReporter reporter, CancellationToken ct)
     {
         var ffmpeg = ToolLocator.FindFfmpeg(options.FfmpegPath);
+        var ffprobe = ffmpeg != null ? ToolLocator.FindFfprobe(ffmpeg) : null;
         using var youtube = new YoutubeClient();
         using var gate = new SemaphoreSlim(Math.Clamp(options.ParallelDownloads, 1, 4));
 
@@ -35,7 +36,7 @@ public sealed class BuiltinDownloader : IVideoDownloader
             await gate.WaitAsync(ct);
             try
             {
-                await DownloadOneAsync(youtube, job, options, ffmpeg, reporter, ct);
+                await DownloadOneAsync(youtube, job, options, ffmpeg, ffprobe, reporter, ct);
             }
             finally
             {
@@ -46,7 +47,7 @@ public sealed class BuiltinDownloader : IVideoDownloader
     }
 
     private async Task DownloadOneAsync(YoutubeClient youtube, DownloadJob job, DownloadOptions options,
-                                        string? ffmpeg, IDownloadReporter reporter, CancellationToken ct)
+                                        string? ffmpeg, string? ffprobe, IDownloadReporter reporter, CancellationToken ct)
     {
         Directory.CreateDirectory(job.TargetFolder);
         var target = VideoNaming.ResolveTarget(job.TargetFolder, job.BaseName, ".mp4", options.ExistingFiles);
@@ -68,6 +69,9 @@ public sealed class BuiltinDownloader : IVideoDownloader
 
                 if (File.Exists(target)) File.Delete(target); // Overwrite policy already approved this.
                 File.Move(partial, target);
+                // Tag first, then copy the audio's dates: the remux would otherwise reset them.
+                if (options.TagFromAudio && ffmpeg != null && ffprobe != null)
+                    VideoTagger.TryTagFromAudio(ffmpeg, ffprobe, job, target, _log);
                 if (options.MatchAudioDates) FileDates.CopyFromAudio(job.Song.SourceAudioPath, target);
                 reporter.Report(job, DownloadState.Done, 1, target);
                 return;

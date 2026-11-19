@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Downloads are tagged with the audio file's metadata: artist, title and embedded cover art are written into the video with a stream-copy FFmpeg pass (no re-encode), before the audio's dates are copied. Best effort — files without tags stay untouched (Settings › Download, on by default).
+- Import a YouTube playlist without an API key: paste a playlist link (rail button) or drop one on the window, and every video becomes a song (`Channel - Title`). Optionally the playlist videos are taken straight as picks, with no searches and no quota.
+- Queries are cleaned before searching: track numbers, bitrates (`320kbps`), codec names, underscores, stray extensions and promo tags like `(Official Video)` are dropped, so file names become precise searches. The title in the queue is never changed. Removing mix/version tags like `(Original Mix)` is a separate option, off by default (Settings › General).
+
 ## 3.0.0
 
 Complete interface redesign and video features on top of the V2 engine.

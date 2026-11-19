@@ -42,6 +42,7 @@ public partial class SettingsDialog
         DestCustomRadio.IsChecked = Dl.Destination == VideoDestination.CustomFolder;
         SubfolderBox.Text = Dl.SubfolderName;
         MatchDatesCheck.IsChecked = Dl.MatchAudioDates;
+        TagFromAudioCheck.IsChecked = Dl.TagFromAudio;
         CustomFolderText.Text = VideoNaming.FallbackRoot(Dl);
 
         foreach (var (policy, key) in new[]
@@ -113,6 +114,12 @@ public partial class SettingsDialog
     private void MatchDates_Changed(object sender, RoutedEventArgs e)
     {
         Dl.MatchAudioDates = MatchDatesCheck.IsChecked == true;
+        SaveDownload();
+    }
+
+    private void TagFromAudio_Changed(object sender, RoutedEventArgs e)
+    {
+        Dl.TagFromAudio = TagFromAudioCheck.IsChecked == true;
         SaveDownload();
     }
 

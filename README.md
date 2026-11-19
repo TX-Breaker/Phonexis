@@ -22,8 +22,8 @@ Built for DJs, collectors and music lovers. Free, open source, and no API key ne
 
 ## What it does
 
-1. **Load a list**: a `.txt` with one song per line, a `.phonexis` list, or generate it from a folder of audio files. Drag & drop works too.
-2. **Pick the right video**: Phonexis searches YouTube for each song and preselects the most likely result. Press `Enter` to take it, `1`–`9` to choose another, `S` to skip.
+1. **Load a list**: a `.txt` with one song per line, a `.phonexis` list, a YouTube playlist link (no key needed — optionally take its videos straight as picks), or generate it from a folder of audio files. Drag & drop works too.
+2. **Pick the right video**: Phonexis cleans up each name (track numbers, `320kbps`, `(Official Video)`…) and searches YouTube for it, preselecting the most likely result. Press `Enter` to take it, `1`–`9` to choose another, `S` to skip.
 3. **Export or download**: save the links as TXT, CSV or an M3U playlist, or download the videos named exactly like your tracks (`Bicep - Glue.flac` → `Bicep - Glue.mp4`).
 
 Progress is saved on every pick, so a 400-song list can be done over several evenings.
@@ -99,6 +99,7 @@ Picked videos can be saved next to the audio, in a `video\` subfolder, or all in
 
 - **Rename & archive** finds what any downloader saved, either by video ID or by title confirmed with the duration. It then renames and moves each file into place, and every run can be undone.
 - **Dates (optional):** each video can take the creation and modification dates of its audio file.
+- **Tags (optional):** each video is written with the audio file's artist, title and cover art — your downloads land ready for the DJ library (built-in downloader, FFmpeg, on by default).
 - **Stalled downloads** (no progress for 90 s) are retried twice, then marked as failed so the queue keeps moving. *Retry failed* reruns only those.
 
 > Please respect YouTube's Terms of Service and copyright: download only what you have the right to keep, for your own archive.
@@ -124,6 +125,8 @@ Shortcuts pause while you type in a text box or have a drop-down open.
 ## Lists and data
 
 - **`.phonexis` lists** are readable JSON. They keep what a `.txt` loses: the audio file each line came from, edited queries, picks and download state. Save one with *Save list…* (`Ctrl+Shift+S`). The audio-folder dialog saves straight to `.phonexis`.
+- **Name cleanup before searching** (Settings › General): track numbers, bitrates, codec names, underscores and promo tags are dropped from the query, never from the title in the queue. Removing mix/version tags like `(Original Mix)` is a separate, off-by-default option — they can change which video is the right one.
+- **YouTube playlist import** (rail button, or drop a playlist link on the window): every video of a public playlist becomes a song (`Channel - Title`), read through YouTube's public pages with no API key and no quota. With *Use the playlist videos as the picks* the songs are marked done immediately — handy to export or download an existing playlist.
 - **Your data** (settings, encrypted keys, session, search cache, log) lives in `%LOCALAPPDATA%\Phonexis\V2`. To use a separate folder (portable use, demos, tests), start Phonexis with the `PHONEXIS_DATA_DIR` environment variable set.
 
 ## FAQ

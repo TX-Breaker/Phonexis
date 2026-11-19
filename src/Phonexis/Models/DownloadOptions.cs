@@ -48,6 +48,9 @@ public class DownloadOptions
     /// <summary>Give each video the creation/modification dates of its audio file.</summary>
     public bool MatchAudioDates { get; set; }
 
+    /// <summary>Write the audio file's artist, title and cover into the downloaded video.</summary>
+    public bool TagFromAudio { get; set; } = true;
+
     /// <summary>A download with no progress for this long is restarted (the queue never hangs on one video).</summary>
     public int StallSeconds { get; set; } = 90;
 

@@ -128,6 +128,26 @@
                                            Text="{Binding Source={x:Static services:I18n.Instance}, Path=[CacheOnlyHint], Mode=OneWay}"/>
                             </StackPanel>
                         </CheckBox>
+                        <Border Style="{StaticResource Hairline}"/>
+                        <CheckBox x:Name="CleanNamesCheck" Style="{StaticResource CheckBox.Switch}" Margin="18,14"
+                                  Checked="Modes_Changed" Unchecked="Modes_Changed">
+                            <StackPanel>
+                                <TextBlock Style="{StaticResource RowLabel}"
+                                           Text="{Binding Source={x:Static services:I18n.Instance}, Path=[CleanNames], Mode=OneWay}"/>
+                                <TextBlock Style="{StaticResource Text.Secondary}" Margin="0,2,0,0" TextWrapping="Wrap"
+                                           Text="{Binding Source={x:Static services:I18n.Instance}, Path=[CleanNamesHint], Mode=OneWay}"/>
+                            </StackPanel>
+                        </CheckBox>
+                        <Border Style="{StaticResource Hairline}"/>
+                        <CheckBox x:Name="StripMixTagsCheck" Style="{StaticResource CheckBox.Switch}" Margin="18,14"
+                                  Checked="Modes_Changed" Unchecked="Modes_Changed">
+                            <StackPanel>
+                                <TextBlock Style="{StaticResource RowLabel}"
+                                           Text="{Binding Source={x:Static services:I18n.Instance}, Path=[StripMixTags], Mode=OneWay}"/>
+                                <TextBlock Style="{StaticResource Text.Secondary}" Margin="0,2,0,0" TextWrapping="Wrap"
+                                           Text="{Binding Source={x:Static services:I18n.Instance}, Path=[StripMixTagsHint], Mode=OneWay}"/>
+                            </StackPanel>
+                        </CheckBox>
                     </StackPanel>
                 </Border>
             </StackPanel>
@@ -263,6 +283,16 @@
                                            Text="{Binding Source={x:Static services:I18n.Instance}, Path=[DlMatchDates], Mode=OneWay}"/>
                                 <TextBlock Style="{StaticResource Text.Secondary}" Margin="0,2,0,0"
                                            Text="{Binding Source={x:Static services:I18n.Instance}, Path=[DlMatchDatesHint], Mode=OneWay}"/>
+                            </StackPanel>
+                        </CheckBox>
+                        <Border Style="{StaticResource Hairline}"/>
+                        <CheckBox x:Name="TagFromAudioCheck" Style="{StaticResource CheckBox.Switch}" Margin="18,14"
+                                  Checked="TagFromAudio_Changed" Unchecked="TagFromAudio_Changed">
+                            <StackPanel>
+                                <TextBlock Style="{StaticResource RowLabel}"
+                                           Text="{Binding Source={x:Static services:I18n.Instance}, Path=[DlTagFromAudio], Mode=OneWay}"/>
+                                <TextBlock Style="{StaticResource Text.Secondary}" Margin="0,2,0,0" TextWrapping="Wrap"
+                                           Text="{Binding Source={x:Static services:I18n.Instance}, Path=[DlTagFromAudioHint], Mode=OneWay}"/>
                             </StackPanel>
                         </CheckBox>
                     </StackPanel>

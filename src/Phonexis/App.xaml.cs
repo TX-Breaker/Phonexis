@@ -25,6 +25,7 @@ public partial class App : Application
         services.AddSingleton<IYouTubeService, YouTubeService>();
         services.AddSingleton<ISessionService, SessionService>();
         services.AddSingleton<IThemeService, ThemeService>();
+        services.AddSingleton<IPlaylistImportService, PlaylistImportService>();
         services.AddSingleton<Services.Downloads.DownloaderRegistry>();
         services.AddSingleton<MainViewModel>();
         Services = services.BuildServiceProvider();
