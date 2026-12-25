@@ -19,11 +19,20 @@ if not defined ISCC (
   exit /b 1
 )
 
+REM The antivirus often still holds the new exe for a few seconds: try again before giving up.
+set TRIES=0
+:compile
 "%ISCC%" /Q build\installer\Phonexis.iss
-if %errorlevel% neq 0 (
+if %errorlevel% equ 0 goto compiled
+set /a TRIES+=1
+if %TRIES% geq 6 (
   echo INSTALLER FAILED
-  exit /b %errorlevel%
+  exit /b 1
 )
+echo Retrying in 5 seconds...
+ping -n 6 127.0.0.1 >nul
+goto compile
+:compiled
 
 echo.
 echo Done: %cd%\dist
