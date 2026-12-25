@@ -8,7 +8,7 @@
 ; is never removed.
 
 #define AppName "Phonexis"
-#define AppVersion "3.0.1"
+#define AppVersion "3.0.2"
 #define AppPublisher "TX-Breaker"
 #define AppUrl "https://github.com/TX-Breaker/Phonexis"
 #define AppExe "Phonexis.exe"

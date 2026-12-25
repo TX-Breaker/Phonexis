@@ -25,10 +25,20 @@ public sealed class SingleInstance : IDisposable
     public SingleInstance(string dataRoot)
     {
         var id = InstanceId(dataRoot);
-        _pipeName = "Phonexis.V3." + id;
+        _pipeName = PipeName(dataRoot);
         _mutex = new Mutex(initiallyOwned: true, @"Local\Phonexis.V3." + id, out var createdNew);
         IsFirst = createdNew;
     }
+
+    /// <summary>
+    /// Pipe names are shared by the whole machine while the mutex is per Windows session, so the session number is
+    /// part of the name: the same user signed in twice has two instances, each with its own pipe.
+    /// </summary>
+    public static string PipeName(string dataRoot) =>
+        $"Phonexis.V3.{InstanceId(dataRoot)}.{System.Diagnostics.Process.GetCurrentProcess().SessionId}";
+
+    /// <summary>Times the pipe could not be opened; the wait between tries keeps this from becoming a busy loop.</summary>
+    public int FailedListens { get; private set; }
 
     /// <summary>Stable per user and data folder; short so it fits pipe and mutex names.</summary>
     public static string InstanceId(string dataRoot)
@@ -75,7 +85,13 @@ public sealed class SingleInstance : IDisposable
                     if (!string.IsNullOrWhiteSpace(line)) onMessage(line.Trim());
                 }
                 catch (OperationCanceledException) { return; }
-                catch (IOException) { /* a client that hung up early: wait for the next one */ }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                {
+                    // A client that hung up early, or a name somebody else holds: try again, never in a tight loop.
+                    FailedListens++;
+                    try { await Task.Delay(TimeSpan.FromSeconds(Math.Min(30, 0.5 * FailedListens)), token); }
+                    catch (OperationCanceledException) { return; }
+                }
             }
         }, token);
     }

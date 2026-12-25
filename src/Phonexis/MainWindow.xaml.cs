@@ -26,7 +26,11 @@ public partial class MainWindow : Window
         RestorePlacement();
         ContentRendered += (_, _) =>
         {
-            if (_viewModel.NeedsOnboarding) Dispatcher.BeginInvoke(_viewModel.OpenOnboarding);
+            Dispatcher.BeginInvoke(() =>
+            {
+                _viewModel.ShowStartupNotices();
+                if (_viewModel.NeedsOnboarding) _viewModel.OpenOnboarding();
+            });
         };
     }
 

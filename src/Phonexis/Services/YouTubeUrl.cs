@@ -5,8 +5,13 @@ namespace Phonexis.Services;
 /// <summary>Video IDs from the YouTube link shapes people paste or Phonexis stores.</summary>
 public static partial class YouTubeUrl
 {
-    [GeneratedRegex("^[A-Za-z0-9_-]{11}$")]
+    [GeneratedRegex(@"^[A-Za-z0-9_-]{11}\z")]
     private static partial Regex IdShape();
+
+    public static bool IsVideoId(string? id) => id != null && IdShape().IsMatch(id);
+
+    /// <summary>The one link shape Phonexis stores, exports and passes to downloaders.</summary>
+    public static string Watch(string videoId) => "https://www.youtube.com/watch?v=" + videoId;
 
     /// <summary>watch?v=…, youtu.be/…, /shorts/…, /embed/…, /live/… → the 11-character ID, or null.</summary>
     public static string? TryGetVideoId(string? url)
@@ -15,11 +20,11 @@ public static partial class YouTubeUrl
         var host = uri.Host.ToLowerInvariant();
         string? id = null;
 
-        if (host.EndsWith("youtu.be", StringComparison.Ordinal))
+        if (Is(host, "youtu.be"))
         {
             id = uri.AbsolutePath.Trim('/');
         }
-        else if (host.EndsWith("youtube.com", StringComparison.Ordinal) || host.EndsWith("youtube-nocookie.com", StringComparison.Ordinal))
+        else if (Is(host, "youtube.com") || Is(host, "youtube-nocookie.com"))
         {
             id = System.Web.HttpUtility.ParseQueryString(uri.Query)["v"];
             if (id == null)
@@ -30,4 +35,8 @@ public static partial class YouTubeUrl
         }
         return id != null && IdShape().IsMatch(id) ? id : null;
     }
+
+    /// <summary>The site itself or a subdomain; "notyoutube.com" is neither.</summary>
+    private static bool Is(string host, string site) =>
+        host == site || host.EndsWith("." + site, StringComparison.Ordinal);
 }

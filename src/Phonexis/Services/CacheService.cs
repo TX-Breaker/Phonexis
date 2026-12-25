@@ -40,7 +40,29 @@ public class CacheService : ICacheService
         _connectionString = $"Data Source={AppPaths.DatabaseFile}";
     }
 
+    /// <summary>
+    /// Creates the tables. A damaged database is put aside and started again: it only holds results that can be
+    /// searched again and today's quota count, never a reason to keep the app from starting.
+    /// </summary>
     public void Initialize()
+    {
+        try
+        {
+            CreateTables();
+        }
+        catch (SqliteException ex)
+        {
+            _log.Error("Cache database unusable, starting a new one", ex);
+            SqliteConnection.ClearAllPools();
+            SafeFile.SetAside(AppPaths.DatabaseFile);
+            SafeFile.SetAside(AppPaths.DatabaseFile + "-wal");
+            SafeFile.SetAside(AppPaths.DatabaseFile + "-shm");
+            try { CreateTables(); }
+            catch (SqliteException again) { _log.Error("Running without a cache", again); }
+        }
+    }
+
+    private void CreateTables()
     {
         using var conn = Open();
         Exec(conn, """

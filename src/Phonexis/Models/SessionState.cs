@@ -26,4 +26,10 @@ public class SessionSong
     public string? SelectedVideoId { get; set; }
     public int? SelectedDurationSeconds { get; set; }
     public string? DownloadedPath { get; set; }
+
+    /// <summary>The video <see cref="DownloadedPath"/> was made from; differs from the pick after a change of mind.</summary>
+    public string? DownloadedVideoId { get; set; }
+
+    /// <summary>Phonexis wrote that file itself, so it may replace it when the pick changes.</summary>
+    public bool DownloadedByPhonexis { get; set; }
 }

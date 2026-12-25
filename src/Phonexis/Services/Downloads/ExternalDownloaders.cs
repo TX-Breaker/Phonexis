@@ -39,18 +39,46 @@ public sealed partial class YtDlpDownloader : IVideoDownloader
         }));
     }
 
+    /// <summary>
+    /// The yt-dlp command line. "--" ends the options, so the link can only ever be read as a link, and it is
+    /// rebuilt from the video ID instead of being taken from the list.
+    /// </summary>
+    public static IReadOnlyList<string> BuildArguments(DownloadJob job, string target, int maxQuality, string? ffmpeg)
+    {
+        var q = Math.Max(144, maxQuality);
+        var args = new List<string>
+        {
+            "--no-playlist", "--newline", "--force-overwrites", "--socket-timeout", "30",
+            "-f", $"bv*[height<={q}][ext=mp4]+ba[ext=m4a]/b[height<={q}][ext=mp4]/b[height<={q}]",
+            "--merge-output-format", "mp4",
+            "-o", Path.ChangeExtension(target, null)!.Replace("%", "%%") + ".%(ext)s"
+        };
+        if (ffmpeg != null) args.AddRange(new[] { "--ffmpeg-location", ffmpeg });
+        args.AddRange(new[] { "--", YouTubeUrl.Watch(job.VideoId) });
+        return args;
+    }
+
     private async Task RunOneAsync(string exe, string? ffmpeg, DownloadJob job, DownloadOptions options,
                                    IDownloadReporter reporter, CancellationToken ct)
     {
-        Directory.CreateDirectory(job.TargetFolder);
-        var target = VideoNaming.ResolveTarget(job.TargetFolder, job.BaseName, ".mp4", options.ExistingFiles);
+        string? target;
+        try
+        {
+            Directory.CreateDirectory(job.TargetFolder);
+            target = VideoNaming.ResolveTarget(job, ".mp4", options.ExistingFiles);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            _log.Error($"Cannot use folder {job.TargetFolder}", ex);
+            reporter.Report(job, DownloadState.Failed, 0, null, ex.Message);
+            return;
+        }
         if (target == null)
         {
             reporter.Report(job, DownloadState.Skipped, 1, Path.Combine(job.TargetFolder, job.BaseName + ".mp4"));
             return;
         }
 
-        var q = Math.Max(144, options.MaxQuality);
         var psi = new ProcessStartInfo(exe)
         {
             UseShellExecute = false,
@@ -59,20 +87,7 @@ public sealed partial class YtDlpDownloader : IVideoDownloader
             CreateNoWindow = true,
             StandardOutputEncoding = Encoding.UTF8
         };
-        foreach (var arg in new[]
-                 {
-                     "--no-playlist", "--newline", "--force-overwrites", "--socket-timeout", "30",
-                     "-f", $"bv*[height<={q}][ext=mp4]+ba[ext=m4a]/b[height<={q}][ext=mp4]/b[height<={q}]",
-                     "--merge-output-format", "mp4",
-                     "-o", Path.ChangeExtension(target, null) + ".%(ext)s"
-                 })
-            psi.ArgumentList.Add(arg);
-        if (ffmpeg != null)
-        {
-            psi.ArgumentList.Add("--ffmpeg-location");
-            psi.ArgumentList.Add(ffmpeg);
-        }
-        psi.ArgumentList.Add(job.Url);
+        foreach (var arg in BuildArguments(job, target, options.MaxQuality, ffmpeg)) psi.ArgumentList.Add(arg);
 
         var attempts = 1 + Math.Max(0, options.Retries);
         for (var attempt = 1; attempt <= attempts; attempt++)
@@ -190,29 +205,45 @@ public sealed class JDownloaderDownloader : IVideoDownloader
         foreach (var job in jobs)
         {
             ct.ThrowIfCancellationRequested();
-            Directory.CreateDirectory(job.TargetFolder);
-            var target = VideoNaming.ResolveTarget(job.TargetFolder, job.BaseName, ".mp4", options.ExistingFiles);
+            string? target;
+            try
+            {
+                Directory.CreateDirectory(job.TargetFolder);
+                target = VideoNaming.ResolveTarget(job, ".mp4", options.ExistingFiles);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                reporter.Report(job, DownloadState.Failed, 0, null, ex.Message);
+                continue;
+            }
             if (target == null)
             {
                 reporter.Report(job, DownloadState.Skipped, 1, Path.Combine(job.TargetFolder, job.BaseName + ".mp4"));
                 continue;
             }
-            var lines = new[]
-            {
-                "text=" + job.Url,
-                "downloadFolder=" + job.TargetFolder,
-                "filename=" + Path.GetFileName(target),
-                "packageName=" + package,
-                "enabled=TRUE",
-                "autoStart=TRUE",
-                "forcedStart=Default",
-                "autoConfirm=TRUE",
-                "overwritePackagizerEnabled=true"
-            };
             var file = Path.Combine(watch, $"phonexis-{job.VideoId}-{DateTime.Now:HHmmssfff}.crawljob");
-            File.WriteAllLines(file, lines, new UTF8Encoding(false));
+            File.WriteAllLines(file, BuildCrawlJob(job, target, package), new UTF8Encoding(false));
             reporter.Report(job, DownloadState.Sent, 1, target);
         }
         return Task.CompletedTask;
     }
+
+    /// <summary>
+    /// A .crawljob is one "key=value" per line: a line break inside a value would add keys of its own
+    /// (another file name, another folder), so none gets through.
+    /// </summary>
+    public static IReadOnlyList<string> BuildCrawlJob(DownloadJob job, string target, string package) => new[]
+    {
+        "text=" + YouTubeUrl.Watch(job.VideoId),
+        "downloadFolder=" + OneLine(job.TargetFolder),
+        "filename=" + OneLine(Path.GetFileName(target)),
+        "packageName=" + OneLine(package),
+        "enabled=TRUE",
+        "autoStart=TRUE",
+        "forcedStart=Default",
+        "autoConfirm=TRUE",
+        "overwritePackagizerEnabled=true"
+    };
+
+    private static string OneLine(string value) => new(value.Select(c => char.IsControl(c) ? ' ' : c).ToArray());
 }

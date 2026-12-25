@@ -9,12 +9,12 @@
 Load a list of songs, pick the right video for each one in a keystroke, then export the links or download the videos named after your tracks.<br>
 Built for DJs, collectors and music lovers. Free, open source, and no API key needed.
 
-[![Download](https://img.shields.io/badge/Download-Phonexis%203.0.0-6B4092?style=for-the-badge)](https://github.com/TX-Breaker/Phonexis/releases/latest)
+[![Download](https://img.shields.io/badge/Download-Phonexis%203.0.2-6B4092?style=for-the-badge)](https://github.com/TX-Breaker/Phonexis/releases/latest)
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![.NET](https://img.shields.io/badge/.NET-8.0-512BD4.svg)](https://dotnet.microsoft.com/)
 [![Platform](https://img.shields.io/badge/platform-Windows%2010%20%2F%2011-lightgrey.svg)](https://www.microsoft.com/windows)
-[![Version](https://img.shields.io/badge/version-3.0.0-6B4092.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-3.0.2-6B4092.svg)](CHANGELOG.md)
 
 <img src="docs/media/phonexis-demo.gif" width="860" alt="Phonexis working through a 12-song list: results with a preselected video, picks filling the queue, all links ready">
 
@@ -54,7 +54,7 @@ From [Releases](https://github.com/TX-Breaker/Phonexis/releases/latest):
 
 | File | What it is |
 |---|---|
-| **`Phonexis-Setup-3.0.0.exe`** | Installer. No admin rights needed: it installs for the current user (it can also install for all users). Adds a Start menu entry, an optional desktop icon and opens `.phonexis` lists with a double-click. Uninstall cleanly from Windows Settings; your settings, keys and sessions are kept. |
+| **`Phonexis-Setup-3.0.2.exe`** | Installer. No admin rights needed: it installs for the current user (it can also install for all users). Adds a Start menu entry, an optional desktop icon and opens `.phonexis` lists with a double-click. Uninstall cleanly from Windows Settings; your settings, keys and sessions are kept. |
 | **`Phonexis.exe`** | Portable single file, no installation. |
 
 Neither needs .NET installed. Windows 10 or 11, 64-bit. The in-app preview uses Microsoft Edge WebView2, which is preinstalled on Windows 10/11.
@@ -127,8 +127,10 @@ Shortcuts pause while you type in a text box or have a drop-down open.
 - **`.phonexis` lists** are readable JSON. They keep what a `.txt` loses: the audio file each line came from, edited queries, picks and download state. Save one with *Save list…* (`Ctrl+Shift+S`). The audio-folder dialog saves straight to `.phonexis`.
 - **Name cleanup before searching** (Settings › General): track numbers, bitrates, codec names, underscores and promo tags are dropped from the query, never from the title in the queue. Removing mix/version tags like `(Original Mix)` is a separate, off-by-default option — they can change which video is the right one.
 - **YouTube playlist import** (rail button, or drop a playlist link on the window): every video of a public playlist becomes a song (`Channel - Title`), read through YouTube's public pages with no API key and no quota. With *Use the playlist videos as the picks* the songs are marked done immediately — handy to export or download an existing playlist.
-- **Your data** (settings, encrypted keys, session, search cache, log) lives in `%LOCALAPPDATA%\Phonexis\V3` (copied once from `...\V2` on the first start of 3.0.1; the V2 folder is left as it was). To use a separate folder (portable use, demos, tests), start Phonexis with the `PHONEXIS_DATA_DIR` environment variable set.
+- **Your data** (settings, encrypted keys, session, search cache, log) lives in `%LOCALAPPDATA%\Phonexis\V3` (copied once from `...\V2` on the first start; the V2 folder is left as it was). To use a separate folder (portable use, demos, tests), start Phonexis with the `PHONEXIS_DATA_DIR` environment variable set.
 
+- **Copies of your lists:** when you replace a list in progress, a copy goes to the `backups` folder next to your data (last 20). Reopen one with *Open list*.
+- **Lists from other people** are checked when opened: only YouTube videos are accepted as picks, and Phonexis asks before looking for files on a network server.
 - **One window at a time:** opening a list while Phonexis is open hands it to the open window instead of starting a second copy.
 
 ## Updates
@@ -157,7 +159,7 @@ This repository is Phonexis 3. V3 keeps the V2 engine with a new interface, free
 git clone https://github.com/TX-Breaker/Phonexis.git
 cd Phonexis
 build\publish.bat          # dist\Phonexis.exe (single file, self-contained)
-build\build_installer.bat  # also dist\Phonexis-Setup-3.0.0.exe (needs Inno Setup 6)
+build\build_installer.bat  # also dist\Phonexis-Setup-3.0.2.exe (needs Inno Setup 6)
 ```
 
 Requires the [.NET 8 SDK](https://dotnet.microsoft.com/download).

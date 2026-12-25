@@ -13,7 +13,14 @@ public enum DownloaderLevel
 }
 
 /// <summary>One video to fetch, already named after its track.</summary>
-public sealed record DownloadJob(SongItem Song, string Url, string VideoId, string TargetFolder, string BaseName);
+public sealed record DownloadJob(SongItem Song, string Url, string VideoId, string TargetFolder, string BaseName)
+{
+    /// <summary>The song's current file comes from an earlier pick: "skip existing" must not keep it.</summary>
+    public bool PickChanged { get; init; }
+
+    /// <summary>That earlier file, when Phonexis wrote it itself and may therefore replace it.</summary>
+    public string? OwnOutdatedFile { get; init; }
+}
 
 /// <summary>Receives per-job updates; implementations marshal to the UI thread.</summary>
 public interface IDownloadReporter

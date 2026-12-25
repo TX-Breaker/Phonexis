@@ -36,6 +36,8 @@ public partial class MainViewModel : ObservableObject
     private readonly IThemeService _theme;
     private readonly IPlaylistImportService _playlistImporter;
     private readonly Services.Downloads.DownloaderRegistry _downloaders;
+    private readonly IUserDialogs _dialogs;
+    private readonly IApiKeyStore _keyStore;
 
     private readonly List<SearchResult> _allResults = new();
     private readonly DispatcherTimer _autosaveTimer;
@@ -112,8 +114,12 @@ public partial class MainViewModel : ObservableObject
         ISettingsService settings,
         IThemeService theme,
         IPlaylistImportService playlistImporter,
-        Services.Downloads.DownloaderRegistry downloaders)
+        Services.Downloads.DownloaderRegistry downloaders,
+        IUserDialogs dialogs,
+        IApiKeyStore keyStore)
     {
+        _dialogs = dialogs;
+        _keyStore = keyStore;
         _downloaders = downloaders;
         _log = log;
         _youtube = youtube;
@@ -190,9 +196,11 @@ public partial class MainViewModel : ObservableObject
                 SelectedVideoId = s.SelectedVideoId,
                 SelectedDurationSeconds = s.SelectedDurationSeconds,
                 DownloadedPath = s.DownloadedPath,
-                DownloadState = s.DownloadedPath != null && File.Exists(s.DownloadedPath) ? DownloadState.Done : DownloadState.None
+                DownloadedVideoId = s.DownloadedVideoId,
+                DownloadedByPhonexis = s.DownloadedByPhonexis
             });
         }
+        _ = MarkDownloadedFilesAsync(Songs.ToList());
         _sourceFilePath = sourcePath;
         SourceFileName = string.IsNullOrEmpty(sourcePath) ? string.Empty : Path.GetFileName(sourcePath);
         ShowResumeBanner = false;
@@ -209,6 +217,69 @@ public partial class MainViewModel : ObservableObject
         }
     }
 
+    /// <summary>
+    /// Shows which songs already have their video on disk. In the background: one path on a sleeping NAS or an
+    /// unplugged drive can take many seconds to answer.
+    /// </summary>
+    private async Task MarkDownloadedFilesAsync(List<SongItem> songs)
+    {
+        var candidates = songs.Where(s => s.DownloadedPath != null && !s.HasOutdatedFile).ToList();
+        if (candidates.Count == 0) return;
+        var present = await Task.Run(() => candidates.Where(s => File.Exists(s.DownloadedPath)).ToList());
+        foreach (var s in present.Where(s => s.DownloadState == DownloadState.None && !s.HasOutdatedFile))
+            s.DownloadState = DownloadState.Done;
+        UpdateDownloadSummary();
+    }
+
+    /// <summary>
+    /// Called before anything replaces the queue. Work in progress is never dropped silently: the user confirms,
+    /// and a copy goes to the backups folder. A finished list is only copied.
+    /// </summary>
+    private bool MayReplaceQueue()
+    {
+        if (_dirty && Songs.Count > 0) SaveSessionInternal(null);
+        var saved = _session.Load();
+        var done = saved?.Songs.Count(s => s.Status != SongStatus.Pending) ?? 0;
+        if (saved == null || done == 0) return true;
+
+        if (done < saved.Songs.Count &&
+            !_dialogs.Confirm(L.Format("ReplaceQueueConfirmFormat", done, saved.Songs.Count, SessionService.BackupFolder)))
+            return false;
+        return KeepCopyOfSession();
+    }
+
+    private bool KeepCopyOfSession()
+    {
+        if (_session.Backup() is not { } copy) return _dialogs.Confirm(L["BackupFailedConfirm"]);
+        _log.Info($"Session copied to {copy}");
+        return true;
+    }
+
+    /// <summary>What the user should know about this start: data that could not be read, keys left in the clear.</summary>
+    public void ShowStartupNotices()
+    {
+        if (_session.DamagedCopy is { } damaged) _dialogs.Warn(L.Format("SessionDamagedFormat", damaged));
+        if (_keyStore.KeysUnreadable) _dialogs.Warn(L["KeysUnreadable"]);
+
+        if (_settings.Settings.KeepLegacyKeysFile || _keyStore.LegacyPlaintextFile(_youtube.ApiKeys) is not { } legacy) return;
+        if (!_dialogs.Confirm(L.Format("LegacyKeysConfirmFormat", legacy)))
+        {
+            _settings.Settings.KeepLegacyKeysFile = true; // asked once
+            _settings.Save();
+            return;
+        }
+        try
+        {
+            File.Delete(legacy);
+            _log.Info("Readable V1 key file deleted at the user's request");
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            _log.Error("Could not delete the V1 key file", ex);
+            _dialogs.Warn(ex.Message);
+        }
+    }
+
     [RelayCommand]
     private void DismissResume() => ShowResumeBanner = false;
 
@@ -222,6 +293,8 @@ public partial class MainViewModel : ObservableObject
             Filter = $"{L["ListFilesFilter"]}|*.phonexis;*.txt|{L["ListFilterPhonexis"]}|*.phonexis|{L["ListFilterTxt"]}|*.txt|*.*|*.*",
             Title = L["LoadTxt"]
         };
+        if (Directory.Exists(SessionService.BackupFolder))
+            dialog.CustomPlaces.Add(new FileDialogCustomPlace(SessionService.BackupFolder));
         if (dialog.ShowDialog() == true)
             LoadFileFromPath(dialog.FileName);
     }
@@ -245,7 +318,7 @@ public partial class MainViewModel : ObservableObject
                 MessageBox.Show(L["NoSongsInFile"], L["Warning"], MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
-            LoadQueue(lines, path);
+            if (MayReplaceQueue()) LoadQueue(lines, path);
         }
         catch (Exception ex)
         {
@@ -271,6 +344,7 @@ public partial class MainViewModel : ObservableObject
                 SourceAudioPath = audioPaths != null && i < audioPaths.Count ? audioPaths[i] : null
             });
         }
+        _sourceFilePath = sourcePath;
         SourceFileName = sourcePath == null ? string.Empty : Path.GetFileName(sourcePath);
         CurrentIndex = -1;
         CurrentSong = null;
@@ -322,11 +396,14 @@ public partial class MainViewModel : ObservableObject
     private async Task SelectVideoAsync(SearchResult? result)
     {
         if (result == null || CurrentSong == null) return;
+        // Remember which video the file on disk came from, so the next download knows it is the old one.
+        if (CurrentSong.DownloadedPath != null) CurrentSong.DownloadedVideoId ??= CurrentSong.SelectedVideoId;
         CurrentSong.SelectedUrl = result.VideoUrl;
         CurrentSong.SelectedTitle = result.Title;
         CurrentSong.SelectedVideoId = result.VideoId;
         CurrentSong.SelectedDurationSeconds = result.DurationSeconds;
         CurrentSong.DownloadState = DownloadState.None;
+        _ = MarkDownloadedFilesAsync(new List<SongItem> { CurrentSong });
         CurrentSong.Status = SongStatus.Done;
         NotifyQueueChanged();
         SaveSessionInternal(null); // a picked link is too valuable to wait for the autosave tick
@@ -653,9 +730,9 @@ public partial class MainViewModel : ObservableObject
     {
         if (Songs.Count > 0)
         {
-            var confirm = MessageBox.Show(L["NewSessionConfirm"], L["Confirm"],
-                MessageBoxButton.YesNo, MessageBoxImage.Question);
-            if (confirm != MessageBoxResult.Yes) return;
+            if (!_dialogs.Confirm(L["NewSessionConfirm"])) return;
+            if (_dirty) SaveSessionInternal(null);
+            if (Songs.Any(s => s.Status != SongStatus.Pending) && !KeepCopyOfSession()) return;
         }
 
         _searchCts?.Cancel();
@@ -716,7 +793,7 @@ public partial class MainViewModel : ObservableObject
     private void OpenExtractor()
     {
         var dialog = new Views.FilenameExtractorDialog { Owner = Application.Current.MainWindow };
-        if (dialog.ShowDialog() == true && dialog.ResultTitles.Count > 0 && dialog.UseAsQueue)
+        if (dialog.ShowDialog() == true && dialog.ResultTitles.Count > 0 && dialog.UseAsQueue && MayReplaceQueue())
         {
             LoadQueue(dialog.ResultTitles, dialog.SavedFilePath, dialog.ResultPaths);
         }

@@ -155,7 +155,7 @@
   "ExtractorEmpty": "No hay archivos de audio coincidentes en esta carpeta.",
 
   "ResumePromptTitle": "¿Reanudar sesión?",
-  "NewSessionConfirm": "¿Descartar la sesión actual y empezar de nuevo?",
+  "NewSessionConfirm": "¿Empezar de nuevo con una lista vacía? Queda una copia de la actual en las copias de seguridad.",
   "SessionSaved": "Sesión guardada.",
 
   "EditQueryTitle": "Editar consulta de búsqueda",
@@ -335,5 +335,15 @@
   "UpdateCheckFailed": "GitHub no responde. Inténtalo más tarde.",
   "UpdateUpToDateFormat": "Tienes la última versión ({0}).",
   "CheckUpdatesSetting": "Buscar actualizaciones al iniciar",
-  "CheckUpdatesHint": "Al iniciar, pregunta a GitHub por la última versión de Phonexis y muestra un aviso si hay una más nueva. No se envía nada más."
+  "CheckUpdatesHint": "Al iniciar, pregunta a GitHub por la última versión de Phonexis y muestra un aviso si hay una más nueva. No se envía nada más.",
+
+  "ReplaceQueueConfirmFormat": "La lista en curso tiene {0} de {1} canciones hechas. ¿Quieres sustituirla?\n\nSe guarda una copia: vuelve a abrirla con Abrir lista, desde\n{2}",
+  "BackupFailedConfirm": "No se pudo copiar la lista en curso a la carpeta de copias. ¿Continuar y perderla?",
+  "NetworkPathsConfirmFormat": "Esta lista apunta a archivos en la red: {0}\n\nBuscarlos envía tu inicio de sesión de Windows a ese equipo. Acepta solo si lo conoces.\n\n¿Usar esos archivos?",
+  "KeysUnreadable": "Las claves API guardadas no se pueden leer con esta cuenta de Windows. El archivo antiguo se ha apartado, no borrado. Añade de nuevo tus claves en Ajustes, Claves API.",
+  "SessionDamagedFormat": "La última sesión estaba dañada y no se pudo abrir. Se ha apartado aquí:\n{0}",
+  "LegacyKeysConfirmFormat": "Phonexis V1 dejó tus claves API en un archivo que cualquiera que use este PC puede leer:\n{0}\n\nLas mismas claves ya están guardadas cifradas. ¿Borrar el archivo legible? (Phonexis V1, si aún lo usas, volverá a pedirlas.)",
+  "StartupFailedFormat": "Phonexis no pudo iniciarse: {0}\n\nLos detalles están en\n{1}",
+  "ArchTargetExists": "ya existe un archivo con ese nombre",
+  "ArchFailedFormat": "No movidos: {0}"
 }

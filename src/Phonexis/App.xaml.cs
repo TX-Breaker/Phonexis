@@ -16,7 +16,22 @@ public partial class App : Application
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+        try
+        {
+            Start(e);
+        }
+        catch (Exception ex)
+        {
+            // Without this the error box would leave a process with no window, blocking every later start.
+            new LogService().Error("Startup failed", ex);
+            MessageBox.Show(I18n.Instance.Format("StartupFailedFormat", ex.Message, AppPaths.LogFile), "Phonexis",
+                            MessageBoxButton.OK, MessageBoxImage.Error);
+            Shutdown(1);
+        }
+    }
 
+    private void Start(StartupEventArgs e)
+    {
         // A second launch hands its list to the window already open and leaves.
         var file = e.Args.FirstOrDefault(File.Exists) is { } arg ? Path.GetFullPath(arg) : null;
         _instance = new SingleInstance(AppPaths.Root);
@@ -40,6 +55,7 @@ public partial class App : Application
         services.AddSingleton<IYouTubeService, YouTubeService>();
         services.AddSingleton<ISessionService, SessionService>();
         services.AddSingleton<IThemeService, ThemeService>();
+        services.AddSingleton<IUserDialogs, UserDialogs>();
         services.AddSingleton<IPlaylistImportService, PlaylistImportService>();
         services.AddSingleton<Services.Downloads.DownloaderRegistry>();
         services.AddSingleton<MainViewModel>();
@@ -111,7 +127,7 @@ public partial class App : Application
 
 public static class AppInfo
 {
-    public const string Version = "3.0.1";
+    public const string Version = "3.0.2";
     public const string GitHubOwner = "TX-Breaker";
     public const string GitHubRepo = "Phonexis";
     public const string GitHubUrl = "https://github.com/" + GitHubOwner + "/" + GitHubRepo;

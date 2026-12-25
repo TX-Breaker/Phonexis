@@ -30,7 +30,21 @@ public partial class PreviewDialog : Window
         VideoTitle.Text = result.Title;
         VideoMeta.Text = string.Join("  ·  ", new[] { result.ChannelTitle, result.DurationText, result.PublishedText }
             .Where(s => !string.IsNullOrWhiteSpace(s)));
-        Loaded += async (_, _) => await LoadAsync();
+        Loaded += async (_, _) =>
+        {
+            try
+            {
+                await LoadAsync();
+            }
+            catch (Exception) when (_cts.IsCancellationRequested)
+            {
+                // Closed while loading: whatever was interrupted no longer matters.
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or COMException)
+            {
+                LoadingText.Text = ex.Message;
+            }
+        };
         Closed += (_, _) =>
         {
             _cts.Cancel();
@@ -51,7 +65,9 @@ public partial class PreviewDialog : Window
             // The user opened the preview on purpose: let it start with sound.
             var options = new CoreWebView2EnvironmentOptions("--autoplay-policy=no-user-gesture-required");
             var env = await CoreWebView2Environment.CreateAsync(null, Path.Combine(AppPaths.Root, "webview2"), options);
+            _cts.Token.ThrowIfCancellationRequested();
             await Player.EnsureCoreWebView2Async(env);
+            _cts.Token.ThrowIfCancellationRequested();
             Directory.CreateDirectory(PlayerFolder);
             Player.CoreWebView2.SetVirtualHostNameToFolderMapping(HostName, PlayerFolder, CoreWebView2HostResourceAccessKind.Allow);
             Player.CoreWebView2.Settings.AreDefaultContextMenusEnabled = false;

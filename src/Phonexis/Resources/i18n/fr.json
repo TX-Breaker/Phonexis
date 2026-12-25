@@ -155,7 +155,7 @@
   "ExtractorEmpty": "Aucun fichier audio correspondant dans ce dossier.",
 
   "ResumePromptTitle": "Reprendre la session ?",
-  "NewSessionConfirm": "Abandonner la session en cours et recommencer ?",
+  "NewSessionConfirm": "Recommencer avec une liste vide ? Une copie de l'actuelle reste dans les sauvegardes.",
   "SessionSaved": "Session enregistrée.",
 
   "EditQueryTitle": "Modifier la requête de recherche",
@@ -335,5 +335,15 @@
   "UpdateCheckFailed": "GitHub ne répond pas. Réessayez plus tard.",
   "UpdateUpToDateFormat": "Vous avez la dernière version ({0}).",
   "CheckUpdatesSetting": "Rechercher des mises à jour au démarrage",
-  "CheckUpdatesHint": "Au démarrage, demande à GitHub la dernière version de Phonexis et affiche un bandeau s'il en existe une plus récente. Rien d'autre n'est envoyé."
+  "CheckUpdatesHint": "Au démarrage, demande à GitHub la dernière version de Phonexis et affiche un bandeau s'il en existe une plus récente. Rien d'autre n'est envoyé.",
+
+  "ReplaceQueueConfirmFormat": "La liste en cours a {0} titres traités sur {1}. La remplacer ?\n\nUne copie est conservée : rouvrez-la avec Ouvrir une liste, depuis\n{2}",
+  "BackupFailedConfirm": "Impossible de copier la liste en cours dans le dossier des sauvegardes. Continuer et la perdre ?",
+  "NetworkPathsConfirmFormat": "Cette liste pointe vers des fichiers du réseau : {0}\n\nLes chercher envoie votre identification Windows à cet ordinateur. N'acceptez que si vous le connaissez.\n\nUtiliser ces fichiers ?",
+  "KeysUnreadable": "Les clés API enregistrées sont illisibles avec ce compte Windows. L'ancien fichier a été mis de côté, pas supprimé. Ajoutez à nouveau vos clés dans Paramètres, Clés API.",
+  "SessionDamagedFormat": "La dernière session était endommagée et n'a pas pu être ouverte. Elle a été mise de côté ici :\n{0}",
+  "LegacyKeysConfirmFormat": "Phonexis V1 a laissé vos clés API dans un fichier lisible par toute personne utilisant ce PC :\n{0}\n\nLes mêmes clés sont déjà enregistrées chiffrées. Supprimer le fichier lisible ? (Phonexis V1, si vous l'utilisez encore, les redemandera.)",
+  "StartupFailedFormat": "Phonexis n'a pas pu démarrer : {0}\n\nLes détails sont dans\n{1}",
+  "ArchTargetExists": "un fichier de ce nom existe déjà",
+  "ArchFailedFormat": "Non déplacés : {0}"
 }

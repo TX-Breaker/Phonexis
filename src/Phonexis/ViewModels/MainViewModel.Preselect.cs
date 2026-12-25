@@ -13,11 +13,14 @@ public partial class MainViewModel
 
     private async Task<double?> GetAudioSecondsAsync(SongItem song)
     {
-        if (song.SourceAudioPath is not { } path || !File.Exists(path)) return null;
+        if (song.SourceAudioPath is not { } path) return null;
         if (_audioDurations.TryGetValue(path, out var known)) return known;
 
-        var ffprobe = ToolLocator.FindFfprobe(ToolLocator.FindFfmpeg(_settings.Settings.Download.FfmpegPath));
-        var seconds = ffprobe == null ? null : await Task.Run(() => ToolLocator.ProbeDurationSeconds(ffprobe, path));
+        var ffmpegPath = _settings.Settings.Download.FfmpegPath;
+        var seconds = await Task.Run(() =>
+            File.Exists(path) && ToolLocator.FindFfprobe(ToolLocator.FindFfmpeg(ffmpegPath)) is { } ffprobe
+                ? ToolLocator.ProbeDurationSeconds(ffprobe, path)
+                : null);
         _audioDurations[path] = seconds;
         return seconds;
     }

@@ -9,6 +9,12 @@ public interface IApiKeyStore
 {
     List<string> Load();
     bool Save(List<string> keys);
+
+    /// <summary>True when a key file exists but could not be decrypted; it was put aside, not overwritten.</summary>
+    bool KeysUnreadable { get; }
+
+    /// <summary>The readable key file Phonexis V1 left behind, when all its keys are safely in the encrypted store.</summary>
+    string? LegacyPlaintextFile(IReadOnlyCollection<string> storedKeys);
 }
 
 /// <summary>
@@ -25,6 +31,24 @@ public class ApiKeyStore : IApiKeyStore
         _log = log;
     }
 
+    public bool KeysUnreadable { get; private set; }
+
+    public string? LegacyPlaintextFile(IReadOnlyCollection<string> storedKeys)
+    {
+        try
+        {
+            if (!File.Exists(AppPaths.LegacyApiKeysFile)) return null;
+            var legacy = ReadLegacy();
+            return legacy.Count > 0 && legacy.All(storedKeys.Contains) ? AppPaths.LegacyApiKeysFile : null;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
+    }
+
+    private static List<string> ReadLegacy() => Sanitize(File.ReadAllText(AppPaths.LegacyApiKeysFile).Split(','));
+
     public List<string> Load()
     {
         try
@@ -32,15 +56,25 @@ public class ApiKeyStore : IApiKeyStore
             if (File.Exists(AppPaths.ApiKeysFile))
             {
                 var encrypted = File.ReadAllBytes(AppPaths.ApiKeysFile);
-                var raw = ProtectedData.Unprotect(encrypted, Entropy, DataProtectionScope.CurrentUser);
-                var keys = JsonSerializer.Deserialize<List<string>>(Encoding.UTF8.GetString(raw)) ?? new();
-                return Sanitize(keys);
+                try
+                {
+                    var raw = ProtectedData.Unprotect(encrypted, Entropy, DataProtectionScope.CurrentUser);
+                    var keys = JsonSerializer.Deserialize<List<string>>(Encoding.UTF8.GetString(raw)) ?? new();
+                    return Sanitize(keys);
+                }
+                catch (Exception ex) when (ex is CryptographicException or JsonException)
+                {
+                    // Another Windows account or a damaged file. Put it aside: saving a new key must not destroy it.
+                    KeysUnreadable = true;
+                    _log.Error($"API keys unreadable, put aside as {SafeFile.SetAside(AppPaths.ApiKeysFile)}", ex);
+                    return new List<string>();
+                }
             }
 
             // One-time migration from V1 plaintext storage.
             if (File.Exists(AppPaths.LegacyApiKeysFile))
             {
-                var legacy = Sanitize(File.ReadAllText(AppPaths.LegacyApiKeysFile).Split(',').ToList());
+                var legacy = ReadLegacy();
                 if (legacy.Count > 0 && Save(legacy))
                 {
                     _log.Info($"Imported {legacy.Count} API key(s) from Phonexis V1");
@@ -61,7 +95,7 @@ public class ApiKeyStore : IApiKeyStore
         {
             var json = JsonSerializer.Serialize(Sanitize(keys));
             var encrypted = ProtectedData.Protect(Encoding.UTF8.GetBytes(json), Entropy, DataProtectionScope.CurrentUser);
-            File.WriteAllBytes(AppPaths.ApiKeysFile, encrypted);
+            SafeFile.WriteAllBytes(AppPaths.ApiKeysFile, encrypted);
             return true;
         }
         catch (Exception ex)

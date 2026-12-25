@@ -155,7 +155,7 @@
   "ExtractorEmpty": "No matching audio files in this folder.",
 
   "ResumePromptTitle": "Resume session?",
-  "NewSessionConfirm": "Discard the current session and start over?",
+  "NewSessionConfirm": "Start over with an empty list? A copy of the current one is kept in the backups.",
   "SessionSaved": "Session saved.",
 
   "EditQueryTitle": "Edit search query",
@@ -336,5 +336,15 @@
   "UpdateCheckFailed": "Could not reach GitHub. Try again later.",
   "UpdateUpToDateFormat": "You have the latest version ({0}).",
   "CheckUpdatesSetting": "Check for updates at startup",
-  "CheckUpdatesHint": "Asks GitHub for the latest Phonexis release when the app starts and shows a banner when there is a newer one. Nothing else is sent."
+  "CheckUpdatesHint": "Asks GitHub for the latest Phonexis release when the app starts and shows a banner when there is a newer one. Nothing else is sent.",
+
+  "ReplaceQueueConfirmFormat": "The list in progress has {0} of {1} songs done. Replace it?\n\nA copy is kept: reopen it any time with Open list, from\n{2}",
+  "BackupFailedConfirm": "The list in progress could not be copied to the backups folder. Continue and lose it?",
+  "NetworkPathsConfirmFormat": "This list points to files on the network: {0}\n\nLooking them up sends your Windows sign-in to that computer. Say yes only if you know it.\n\nUse those files?",
+  "KeysUnreadable": "Your saved API keys could not be read on this Windows account. The old file was put aside, not deleted. Add your keys again in Settings, API keys.",
+  "SessionDamagedFormat": "The last session was damaged and could not be opened. It was put aside here:\n{0}",
+  "LegacyKeysConfirmFormat": "Phonexis V1 left your API keys in a file anyone using this PC can read:\n{0}\n\nThe same keys are already stored encrypted. Delete the readable file? (Phonexis V1, if you still use it, would need them again.)",
+  "StartupFailedFormat": "Phonexis could not start: {0}\n\nDetails are in\n{1}",
+  "ArchTargetExists": "a file with that name is already there",
+  "ArchFailedFormat": "Not moved: {0}"
 }

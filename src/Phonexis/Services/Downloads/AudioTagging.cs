@@ -121,43 +121,11 @@ public static class AudioTagging
 
     // ===================== Process plumbing =====================
 
-    private static string? Run(string exe, IReadOnlyList<string> args, CancellationToken ct)
-    {
-        try
-        {
-            var psi = new ProcessStartInfo(exe) { UseShellExecute = false, RedirectStandardOutput = true, CreateNoWindow = true };
-            foreach (var a in args) psi.ArgumentList.Add(a);
-            using var p = Process.Start(psi)!;
-            var output = p.StandardOutput.ReadToEnd();
-            if (!p.WaitForExit(10000)) return null;
-            return p.ExitCode == 0 ? output : null;
-        }
-        catch (Exception ex) when (ex is IOException or InvalidOperationException or SystemException)
-        {
-            return null;
-        }
-    }
+    private static string? Run(string exe, IReadOnlyList<string> args, CancellationToken ct) =>
+        ToolProcess.Run(exe, args, TimeSpan.FromSeconds(10), ct);
 
-    private static bool RunToFile(string exe, IReadOnlyList<string> args, CancellationToken ct)
-    {
-        try
-        {
-            var psi = new ProcessStartInfo(exe)
-            {
-                UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true, CreateNoWindow = true
-            };
-            foreach (var a in args) psi.ArgumentList.Add(a);
-            using var p = Process.Start(psi)!;
-            // Streams are drained so a full pipe buffer can never deadlock the child.
-            p.StandardOutput.ReadToEnd();
-            p.StandardError.ReadToEnd();
-            return p.WaitForExit(30000) && p.ExitCode == 0;
-        }
-        catch (Exception ex) when (ex is IOException or InvalidOperationException or SystemException)
-        {
-            return false;
-        }
-    }
+    private static bool RunToFile(string exe, IReadOnlyList<string> args, CancellationToken ct) =>
+        ToolProcess.Run(exe, args, TimeSpan.FromSeconds(30), ct) != null;
 
     private static void TryDelete(string? path)
     {
@@ -179,7 +147,8 @@ public static class AudioTagging
 /// </summary>
 public static class VideoTagger
 {
-    public static bool TryTagFromAudio(string ffmpeg, string? ffprobe, DownloadJob job, string videoPath, ILogService log)
+    public static bool TryTagFromAudio(string ffmpeg, string? ffprobe, DownloadJob job, string videoPath, ILogService log,
+                                       CancellationToken ct = default)
     {
         var audioPath = job.Song.SourceAudioPath;
         if (ffprobe == null || string.IsNullOrEmpty(audioPath) || !File.Exists(audioPath)) return false;
@@ -187,14 +156,15 @@ public static class VideoTagger
         string? cover = null;
         try
         {
-            var (artist, title) = AudioTagging.ReadMetadata(ffprobe, audioPath);
+            var (artist, title) = AudioTagging.ReadMetadata(ffprobe, audioPath, ct);
             cover = Path.Combine(Path.GetTempPath(), $"phonexis-cover-{Guid.NewGuid():N}.png");
-            if (!AudioTagging.TryExtractCover(ffmpeg, audioPath, cover)) cover = null;
+            if (!AudioTagging.TryExtractCover(ffmpeg, audioPath, cover, ct)) cover = null;
             if (artist == null && title == null && cover == null) return false; // the audio carries nothing worth copying
 
             var output = videoPath + ".tag.mp4";
-            if (!AudioTagging.TagVideo(ffmpeg, videoPath, new AudioTags(artist, title), cover, output))
+            if (!AudioTagging.TagVideo(ffmpeg, videoPath, new AudioTags(artist, title), cover, output, ct))
             {
+                File.Delete(output); // a killed remux leaves half a file
                 log.Info($"Tagging skipped for {job.VideoId}: ffmpeg remux failed");
                 return false;
             }

@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.IO.Compression;
@@ -157,24 +156,8 @@ public static class ToolLocator
     /// <summary>Media duration in seconds via ffprobe, or null.</summary>
     public static double? ProbeDurationSeconds(string ffprobe, string file)
     {
-        try
-        {
-            var psi = new ProcessStartInfo(ffprobe)
-            {
-                UseShellExecute = false,
-                RedirectStandardOutput = true,
-                CreateNoWindow = true
-            };
-            foreach (var a in new[] { "-v", "error", "-show_entries", "format=duration", "-of", "default=nw=1:nk=1", file })
-                psi.ArgumentList.Add(a);
-            using var p = Process.Start(psi)!;
-            var output = p.StandardOutput.ReadToEnd();
-            p.WaitForExit(5000);
-            return double.TryParse(output.Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out var d) ? d : null;
-        }
-        catch
-        {
-            return null;
-        }
+        var output = ToolProcess.Run(ffprobe,
+            new[] { "-v", "error", "-show_entries", "format=duration", "-of", "default=nw=1:nk=1", file }, TimeSpan.FromSeconds(10));
+        return double.TryParse(output?.Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out var d) ? d : null;
     }
 }

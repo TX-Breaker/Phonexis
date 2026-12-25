@@ -67,9 +67,14 @@ public partial class ArchiveDialog : Window
     {
         try
         {
-            var moves = ArchiveService.Execute(_plan, matchAudioDates: _settings.Settings.Download.MatchAudioDates);
-            MessageBox.Show(I18n.Instance.Format("ArchDoneFormat", moves.Count), Title,
-                MessageBoxButton.OK, MessageBoxImage.Information);
+            var failures = new List<ArchiveFailure>();
+            var moves = ArchiveService.Execute(_plan, matchAudioDates: _settings.Settings.Download.MatchAudioDates, failures: failures);
+            var message = I18n.Instance.Format("ArchDoneFormat", moves.Count);
+            if (failures.Count > 0)
+                message += "\n\n" + I18n.Instance.Format("ArchFailedFormat", failures.Count) + "\n" +
+                           string.Join("\n", failures.Take(8).Select(f => $"{Path.GetFileName(f.File)}: {f.Reason}"));
+            MessageBox.Show(message, Title, MessageBoxButton.OK,
+                failures.Count > 0 ? MessageBoxImage.Warning : MessageBoxImage.Information);
             DialogResult = true;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
@@ -87,6 +92,8 @@ public partial class ArchiveDialog : Window
         foreach (var song in _songs.Where(s => s.DownloadedPath != null && !File.Exists(s.DownloadedPath)))
         {
             song.DownloadedPath = null;
+            song.DownloadedVideoId = null;
+            song.DownloadedByPhonexis = false;
             song.DownloadState = DownloadState.None;
         }
         UndoButton.IsEnabled = ArchiveService.LatestLog() != null;

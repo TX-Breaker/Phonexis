@@ -155,7 +155,7 @@
   "ExtractorEmpty": "Nessun file audio corrispondente nella cartella.",
 
   "ResumePromptTitle": "Riprendere la sessione?",
-  "NewSessionConfirm": "Scartare la sessione corrente e ricominciare?",
+  "NewSessionConfirm": "Vuoi ricominciare con una lista vuota? Una copia di quella attuale resta nei backup.",
   "SessionSaved": "Sessione salvata.",
 
   "EditQueryTitle": "Modifica query di ricerca",
@@ -336,5 +336,15 @@
   "UpdateCheckFailed": "GitHub non risponde. Riprova più tardi.",
   "UpdateUpToDateFormat": "Hai l'ultima versione ({0}).",
   "CheckUpdatesSetting": "Cerca aggiornamenti all'avvio",
-  "CheckUpdatesHint": "All'avvio chiede a GitHub l'ultima versione di Phonexis e mostra un avviso se ce n'è una più nuova. Non viene inviato nient'altro."
+  "CheckUpdatesHint": "All'avvio chiede a GitHub l'ultima versione di Phonexis e mostra un avviso se ce n'è una più nuova. Non viene inviato nient'altro.",
+
+  "ReplaceQueueConfirmFormat": "La lista in corso ha {0} brani fatti su {1}. Vuoi sostituirla?\n\nNe resta una copia: puoi riaprirla con Apri lista, da\n{2}",
+  "BackupFailedConfirm": "Non riesco a copiare la lista in corso nella cartella dei backup. Vuoi continuare e perderla?",
+  "NetworkPathsConfirmFormat": "Questa lista punta a file in rete: {0}\n\nCercarli invia il tuo accesso Windows a quel computer. Rispondi sì solo se lo conosci.\n\nVuoi usare quei file?",
+  "KeysUnreadable": "Le chiavi API salvate non si possono leggere con questo account Windows. Il vecchio file è stato messo da parte, non cancellato. Aggiungi di nuovo le chiavi in Impostazioni, Chiavi API.",
+  "SessionDamagedFormat": "L'ultima sessione era danneggiata e non si può aprire. È stata messa da parte qui:\n{0}",
+  "LegacyKeysConfirmFormat": "Phonexis V1 ha lasciato le tue chiavi API in un file leggibile da chiunque usi questo PC:\n{0}\n\nLe stesse chiavi sono già salvate cifrate. Vuoi eliminare il file leggibile? (Phonexis V1, se lo usi ancora, le chiederà di nuovo.)",
+  "StartupFailedFormat": "Phonexis non riesce ad avviarsi: {0}\n\nI dettagli sono in\n{1}",
+  "ArchTargetExists": "esiste già un file con quel nome",
+  "ArchFailedFormat": "Non spostati: {0}"
 }

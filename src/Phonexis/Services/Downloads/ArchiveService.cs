@@ -20,6 +20,9 @@ public sealed class ArchiveMatch
     public double Score { get; init; }
     public bool Include { get; set; }
 
+    /// <summary>The target existed when the plan was made and the user's policy is to replace it.</summary>
+    public bool ReplacesExisting { get; init; }
+
     public string SourceName => Path.GetFileName(SourceFile);
     public string TargetName => TargetPath == null ? string.Empty : Path.GetFileName(TargetPath);
     public string TargetFolder => TargetPath == null ? string.Empty : Path.GetDirectoryName(TargetPath) ?? string.Empty;
@@ -27,6 +30,9 @@ public sealed class ArchiveMatch
 }
 
 public sealed record ArchiveMove(string From, string To);
+
+/// <summary>A file that stayed where it was, and why.</summary>
+public sealed record ArchiveFailure(string File, string Reason);
 
 /// <summary>
 /// Matches files saved by any downloader to picked songs (by video ID in the file name, otherwise by
@@ -45,6 +51,7 @@ public static partial class ArchiveService
     public static List<ArchiveMatch> Plan(string folder, IEnumerable<SongItem> songs, DownloadOptions options, bool includeSubfolders)
     {
         var picked = songs.Where(s => s.SelectedUrl != null).ToList();
+        var names = VideoNaming.BaseNames(picked, options);
         var files = Directory.EnumerateFiles(folder, "*.*",
                 includeSubfolders ? SearchOption.AllDirectories : SearchOption.TopDirectoryOnly)
             .Where(f => VideoExtensions.Contains(Path.GetExtension(f), StringComparer.OrdinalIgnoreCase))
@@ -64,7 +71,7 @@ public static partial class ArchiveService
                                                   name.Contains(id, StringComparison.Ordinal));
             if (song == null) { remaining.Add(file); continue; }
             claimed.Add(song);
-            results.Add(Build(file, song, "id", 1, options));
+            results.Add(Build(file, song, names[song], "id", 1, options));
         }
 
         // Pass 2: best title match, highest score first, duration as a veto when ffprobe is available.
@@ -93,7 +100,7 @@ public static partial class ArchiveService
             }
             usedFiles.Add(file);
             claimed.Add(song);
-            results.Add(Build(file, song, "title", score, options));
+            results.Add(Build(file, song, names[song], "title", score, options));
         }
 
         foreach (var file in remaining.Where(f => !usedFiles.Contains(f)))
@@ -102,14 +109,14 @@ public static partial class ArchiveService
         return results.OrderBy(r => r.Song?.Index ?? int.MaxValue).ThenBy(r => r.SourceName).ToList();
     }
 
-    private static ArchiveMatch Build(string file, SongItem song, string by, double score, DownloadOptions options)
+    private static ArchiveMatch Build(string file, SongItem song, string name, string by, double score, DownloadOptions options)
     {
         var folder = VideoNaming.TargetFolder(song, options);
         var ext = Path.GetExtension(file).ToLowerInvariant();
-        var desired = Path.Combine(folder, VideoNaming.BaseName(song) + ext);
+        var desired = Path.Combine(folder, name + ext);
         var target = string.Equals(desired, file, StringComparison.OrdinalIgnoreCase)
             ? desired
-            : VideoNaming.ResolveTarget(folder, VideoNaming.BaseName(song), ext, options.ExistingFiles);
+            : VideoNaming.ResolveTarget(folder, name, ext, options.ExistingFiles);
         return new ArchiveMatch
         {
             SourceFile = file,
@@ -117,37 +124,48 @@ public static partial class ArchiveService
             TargetPath = target,
             MatchedBy = by,
             Score = score,
-            Include = target != null
+            Include = target != null,
+            ReplacesExisting = options.ExistingFiles == ExistingFilePolicy.Overwrite
         };
     }
 
-    /// <summary>Moves the included files; returns the moves done and writes the undo log.</summary>
-    public static List<ArchiveMove> Execute(IEnumerable<ArchiveMatch> plan, string? logFolder = null, bool matchAudioDates = false)
+    /// <summary>
+    /// Moves the included files and returns the moves done. Each move is written to the undo log before it happens,
+    /// so an interrupted run can still be undone; a file that cannot be moved is reported and the others go on.
+    /// </summary>
+    public static List<ArchiveMove> Execute(IEnumerable<ArchiveMatch> plan, string? logFolder = null, bool matchAudioDates = false,
+                                            ICollection<ArchiveFailure>? failures = null)
     {
         var moves = new List<ArchiveMove>();
+        Directory.CreateDirectory(logFolder ?? LogFolder);
+        var log = Path.Combine(logFolder ?? LogFolder, $"archive-{DateTime.Now:yyyyMMdd-HHmmssfff}.json");
+
         foreach (var m in plan.Where(m => m.Include && m.TargetPath != null && m.Song != null))
         {
-            if (string.Equals(m.SourceFile, m.TargetPath, StringComparison.OrdinalIgnoreCase))
+            try
             {
+                if (!string.Equals(m.SourceFile, m.TargetPath, StringComparison.OrdinalIgnoreCase))
+                {
+                    if (File.Exists(m.TargetPath) && !m.ReplacesExisting)
+                        throw new IOException(I18n.Instance["ArchTargetExists"]);
+                    var move = new ArchiveMove(m.SourceFile, m.TargetPath!);
+                    Directory.CreateDirectory(Path.GetDirectoryName(m.TargetPath!)!);
+                    File.AppendAllText(log, JsonSerializer.Serialize(move) + Environment.NewLine);
+                    File.Move(m.SourceFile, m.TargetPath!, overwrite: m.ReplacesExisting);
+                    moves.Add(move);
+                }
                 if (matchAudioDates) FileDates.CopyFromAudio(m.Song!.SourceAudioPath, m.TargetPath!);
                 m.Song!.DownloadedPath = m.TargetPath;
+                m.Song.DownloadedVideoId = m.Song.SelectedVideoId;
+                m.Song.DownloadedByPhonexis = true;
                 m.Song.DownloadState = DownloadState.Done;
-                continue;
             }
-            Directory.CreateDirectory(Path.GetDirectoryName(m.TargetPath!)!);
-            File.Move(m.SourceFile, m.TargetPath!, overwrite: true);
-            moves.Add(new ArchiveMove(m.SourceFile, m.TargetPath!));
-            if (matchAudioDates) FileDates.CopyFromAudio(m.Song!.SourceAudioPath, m.TargetPath!);
-            m.Song!.DownloadedPath = m.TargetPath;
-            m.Song.DownloadState = DownloadState.Done;
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                failures?.Add(new ArchiveFailure(m.SourceFile, ex.Message));
+            }
         }
-
-        if (moves.Count > 0)
-        {
-            Directory.CreateDirectory(logFolder ?? LogFolder);
-            File.WriteAllText(Path.Combine(logFolder ?? LogFolder, $"archive-{DateTime.Now:yyyyMMdd-HHmmss}.json"),
-                JsonSerializer.Serialize(moves, new JsonSerializerOptions { WriteIndented = true }));
-        }
+        if (moves.Count == 0 && File.Exists(log)) File.Delete(log);
         return moves;
     }
 
@@ -159,22 +177,47 @@ public static partial class ArchiveService
             : null;
     }
 
-    /// <summary>Moves files of the latest run back; returns how many were restored.</summary>
+    /// <summary>
+    /// Moves files of the latest run back; returns how many were restored. Moves that cannot be undone right now
+    /// (file in use, drive missing) stay in the log for another try.
+    /// </summary>
     public static int UndoLatest(string? logFolder = null)
     {
         var log = LatestLog(logFolder);
         if (log == null) return 0;
-        var moves = JsonSerializer.Deserialize<List<ArchiveMove>>(File.ReadAllText(log)) ?? new();
         var restored = 0;
-        foreach (var move in moves.AsEnumerable().Reverse())
+        var left = new List<ArchiveMove>();
+        foreach (var move in ReadLog(log).AsEnumerable().Reverse())
         {
             if (!File.Exists(move.To) || File.Exists(move.From)) continue;
-            Directory.CreateDirectory(Path.GetDirectoryName(move.From)!);
-            File.Move(move.To, move.From);
-            restored++;
+            try
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(move.From)!);
+                File.Move(move.To, move.From);
+                restored++;
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                left.Insert(0, move);
+            }
         }
-        File.Move(log, log + ".undone", overwrite: true);
+        if (left.Count > 0) SafeFile.WriteAllText(log, string.Concat(left.Select(m => JsonSerializer.Serialize(m) + Environment.NewLine)));
+        else File.Move(log, log + ".undone", overwrite: true);
         return restored;
+    }
+
+    /// <summary>One move per line; logs written before 3.0.2 are a single JSON array.</summary>
+    private static List<ArchiveMove> ReadLog(string log)
+    {
+        var text = File.ReadAllText(log);
+        if (text.TrimStart().StartsWith('[')) return JsonSerializer.Deserialize<List<ArchiveMove>>(text) ?? new();
+        var moves = new List<ArchiveMove>();
+        foreach (var line in text.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        {
+            try { if (JsonSerializer.Deserialize<ArchiveMove>(line) is { } move) moves.Add(move); }
+            catch (JsonException) { /* a line cut short by a crash: that move never started */ }
+        }
+        return moves;
     }
 
     private static HashSet<string> Tokens(string text)

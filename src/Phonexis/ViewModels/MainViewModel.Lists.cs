@@ -25,7 +25,9 @@ public partial class MainViewModel
             SourceAudioPath = s.SourceAudioPath,
             SelectedVideoId = s.SelectedVideoId,
             SelectedDurationSeconds = s.SelectedDurationSeconds,
-            DownloadedPath = s.DownloadedPath
+            DownloadedPath = s.DownloadedPath,
+            DownloadedVideoId = s.DownloadedVideoId,
+            DownloadedByPhonexis = s.DownloadedByPhonexis
         }).ToList()
     };
 
@@ -34,6 +36,8 @@ public partial class MainViewModel
         try
         {
             var state = ListFileService.Load(path);
+            AskAboutNetworkPaths(state, path);
+            if (!MayReplaceQueue()) return;
             ApplyState(state, path);
             MarkDirty();
             SaveSessionInternal(path);
@@ -45,6 +49,20 @@ public partial class MainViewModel
             _log.Error($"Failed to load list '{path}'", ex);
             MessageBox.Show(L.Format("FileLoadErrorFormat", ex.Message), L["Error"], MessageBoxButton.OK, MessageBoxImage.Error);
         }
+    }
+
+    /// <summary>
+    /// Looking up a file on a server hands Windows sign-in data to that server, so a list that names one needs a yes.
+    /// Not asked for the server the list itself was opened from, nor for Phonexis' own backups.
+    /// </summary>
+    private void AskAboutNetworkPaths(SessionState state, string listPath)
+    {
+        if (Path.GetFullPath(listPath).StartsWith(SessionService.BackupFolder, StringComparison.OrdinalIgnoreCase)) return;
+        var hosts = SessionSanitizer.NetworkHosts(state)
+            .Where(h => !listPath.StartsWith($@"\\{h}\", StringComparison.OrdinalIgnoreCase))
+            .ToList();
+        if (hosts.Count > 0 && !_dialogs.Confirm(L.Format("NetworkPathsConfirmFormat", string.Join(", ", hosts))))
+            SessionSanitizer.DropNetworkPaths(state);
     }
 
     // ===================== YouTube playlist import =====================
@@ -91,6 +109,7 @@ public partial class MainViewModel
             return;
         }
 
+        if (!MayReplaceQueue()) return;
         ApplyState(StateFromPlaylist(import, dialog.PreselectVideos), null);
         _sourceFilePath = null;
         SourceFileName = import.PlaylistTitle;

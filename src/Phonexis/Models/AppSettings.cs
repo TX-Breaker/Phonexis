@@ -24,6 +24,9 @@ public class AppSettings
 
     public bool FirstRunCompleted { get; set; }
 
+    /// <summary>The user chose to keep the readable key file of Phonexis V1.</summary>
+    public bool KeepLegacyKeysFile { get; set; }
+
     /// <summary>Highlight the most likely result for each song (Enter picks it).</summary>
     public bool AutoPreselect { get; set; } = true;
 

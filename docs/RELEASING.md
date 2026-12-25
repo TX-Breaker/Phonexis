@@ -1,6 +1,6 @@
 # Releasing Phonexis
 
-Phonexis finds its own updates on GitHub Releases (`Phonexis.Core/Updates`). Every copy from 3.0.1 on reads
+Phonexis finds its own updates on GitHub Releases (`Phonexis.Core/Updates`). Every copy from 3.0.2 on reads
 `releases/latest` at startup, so what you publish there is what people are offered.
 
 ## Checklist

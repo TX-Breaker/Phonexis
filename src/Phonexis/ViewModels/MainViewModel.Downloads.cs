@@ -86,16 +86,21 @@ public partial class MainViewModel : IDownloadReporter
             if (answer == MessageBoxResult.Yes && !await DownloadFfmpegAsync()) return;
         }
 
+        var names = VideoNaming.BaseNames(Songs.Where(s => s.SelectedUrl != null), options);
         var jobs = new List<DownloadJob>();
         foreach (var song in candidates)
         {
-            var id = song.SelectedVideoId ?? Services.YouTubeUrl.TryGetVideoId(song.SelectedUrl);
+            var id = Services.YouTubeUrl.TryGetVideoId(song.SelectedUrl);
             if (id == null) continue;
             song.SelectedVideoId = id;
             song.DownloadError = null;
             song.DownloadProgress = 0;
             song.DownloadState = DownloadState.Queued;
-            jobs.Add(new DownloadJob(song, song.SelectedUrl!, id, VideoNaming.TargetFolder(song, options), VideoNaming.BaseName(song)));
+            jobs.Add(new DownloadJob(song, Services.YouTubeUrl.Watch(id), id, VideoNaming.TargetFolder(song, options), names[song])
+            {
+                PickChanged = song.HasOutdatedFile,
+                OwnOutdatedFile = song.HasOutdatedFile && song.DownloadedByPhonexis ? song.DownloadedPath : null
+            });
         }
 
         _jobSongs = jobs.Select(j => j.Song).ToList();
@@ -118,7 +123,7 @@ public partial class MainViewModel : IDownloadReporter
         }
         finally
         {
-            foreach (var s in jobs.Select(j => j.Song).Where(s => s.DownloadState == DownloadState.Queued))
+            foreach (var s in jobs.Select(j => j.Song).Where(s => s.DownloadState is DownloadState.Queued or DownloadState.Downloading))
                 s.DownloadState = DownloadState.None;
             IsDownloading = false;
             UpdateDownloadSummary();
@@ -209,7 +214,13 @@ public partial class MainViewModel : IDownloadReporter
             var song = job.Song;
             song.DownloadState = state;
             song.DownloadProgress = progress;
-            if (path != null && state is DownloadState.Done or DownloadState.Skipped) song.DownloadedPath = path;
+            if (path != null && state is (DownloadState.Done or DownloadState.Skipped))
+            {
+                song.DownloadedByPhonexis = state == DownloadState.Done || (song.DownloadedByPhonexis && song.DownloadedPath == path);
+                song.DownloadedPath = path;
+                song.DownloadedVideoId = job.VideoId;
+                if (song.HasOutdatedFile) song.DownloadState = DownloadState.None; // picked another one meanwhile
+            }
             if (error != null)
             {
                 song.DownloadError = error switch

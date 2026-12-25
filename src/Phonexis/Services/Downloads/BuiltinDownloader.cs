@@ -49,8 +49,19 @@ public sealed class BuiltinDownloader : IVideoDownloader
     private async Task DownloadOneAsync(YoutubeClient youtube, DownloadJob job, DownloadOptions options,
                                         string? ffmpeg, string? ffprobe, IDownloadReporter reporter, CancellationToken ct)
     {
-        Directory.CreateDirectory(job.TargetFolder);
-        var target = VideoNaming.ResolveTarget(job.TargetFolder, job.BaseName, ".mp4", options.ExistingFiles);
+        string? target;
+        try
+        {
+            Directory.CreateDirectory(job.TargetFolder);
+            target = VideoNaming.ResolveTarget(job, ".mp4", options.ExistingFiles);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // One unreachable folder is that song's problem, not the whole run's.
+            _log.Error($"Cannot use folder {job.TargetFolder}", ex);
+            reporter.Report(job, DownloadState.Failed, 0, null, ex.Message);
+            return;
+        }
         if (target == null)
         {
             reporter.Report(job, DownloadState.Skipped, 1, Path.Combine(job.TargetFolder, job.BaseName + ".mp4"));
@@ -60,18 +71,17 @@ public sealed class BuiltinDownloader : IVideoDownloader
         var attempts = 1 + Math.Max(0, options.Retries);
         for (var attempt = 1; attempt <= attempts; attempt++)
         {
-            var partial = target + ".part";
+            var partial = $"{target}.{job.VideoId}.part";
             using var guard = new StallGuard(TimeSpan.FromSeconds(Math.Max(5, options.StallSeconds)), ct);
             try
             {
                 reporter.Report(job, DownloadState.Downloading, 0, null, attempt > 1 ? $"RETRY:{attempt}" : null);
                 await DownloadStreamsAsync(youtube, job, options, ffmpeg, partial, guard, reporter);
 
-                if (File.Exists(target)) File.Delete(target); // Overwrite policy already approved this.
-                File.Move(partial, target);
+                File.Move(partial, target, overwrite: true); // ResolveTarget already approved replacing it.
                 // Tag first, then copy the audio's dates: the remux would otherwise reset them.
                 if (options.TagFromAudio && ffmpeg != null && ffprobe != null)
-                    VideoTagger.TryTagFromAudio(ffmpeg, ffprobe, job, target, _log);
+                    VideoTagger.TryTagFromAudio(ffmpeg, ffprobe, job, target, _log, ct);
                 if (options.MatchAudioDates) FileDates.CopyFromAudio(job.Song.SourceAudioPath, target);
                 reporter.Report(job, DownloadState.Done, 1, target);
                 return;
@@ -158,7 +168,7 @@ public sealed class BuiltinDownloader : IVideoDownloader
         {
             if (path != null && File.Exists(path)) File.Delete(path);
         }
-        catch (IOException)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             // Left behind; harmless .part file.
         }

@@ -51,6 +51,15 @@ public partial class SongItem : ObservableObject
     [ObservableProperty]
     private string? _downloadedPath;
 
+    /// <summary>The video <see cref="DownloadedPath"/> was made from.</summary>
+    public string? DownloadedVideoId { get; set; }
+
+    /// <summary>Phonexis wrote that file itself (not one that was already there).</summary>
+    public bool DownloadedByPhonexis { get; set; }
+
+    /// <summary>A file exists for this song, but from an earlier pick.</summary>
+    public bool HasOutdatedFile => DownloadedPath != null && DownloadedVideoId != null && DownloadedVideoId != SelectedVideoId;
+
     [ObservableProperty]
     private string? _downloadError;
 

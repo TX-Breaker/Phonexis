@@ -37,6 +37,38 @@ public static class VideoNaming
     }
 
     /// <summary>
+    /// One file name per song. Songs that would land on the same file (two albums with "01 Intro", saved to one
+    /// folder) get " (2)", " (3)"… in list order. Pass the whole list, so names stay the same from run to run.
+    /// </summary>
+    public static Dictionary<SongItem, string> BaseNames(IEnumerable<SongItem> songs, DownloadOptions options)
+    {
+        var used = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var names = new Dictionary<SongItem, string>();
+        foreach (var song in songs)
+        {
+            var folder = TargetFolder(song, options);
+            var wanted = BaseName(song);
+            var name = wanted;
+            for (var n = 2; !used.Add(Path.Combine(folder, name)); n++) name = $"{wanted} ({n})";
+            names[song] = name;
+        }
+        return names;
+    }
+
+    /// <summary>Target of a job: the policy, except that a file from an earlier pick is never kept in place of the new one.</summary>
+    public static string? ResolveTarget(DownloadJob job, string extension, ExistingFilePolicy policy)
+    {
+        if (!job.PickChanged) return ResolveTarget(job.TargetFolder, job.BaseName, extension, policy);
+
+        if (job.OwnOutdatedFile is { } own && File.Exists(own) &&
+            string.Equals(Path.GetDirectoryName(own), job.TargetFolder.TrimEnd('\\'), StringComparison.OrdinalIgnoreCase) &&
+            string.Equals(Path.GetExtension(own), extension, StringComparison.OrdinalIgnoreCase))
+            return own;
+        return ResolveTarget(job.TargetFolder, job.BaseName, extension,
+            policy == ExistingFilePolicy.Skip ? ExistingFilePolicy.AddSuffix : policy);
+    }
+
+    /// <summary>
     /// Applies the existing-file policy. Returns null when the file exists and must be skipped.
     /// </summary>
     public static string? ResolveTarget(string folder, string baseName, string extension, ExistingFilePolicy policy)

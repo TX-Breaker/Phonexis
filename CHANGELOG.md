@@ -1,6 +1,33 @@
 # Changelog
 
+## 3.0.2
+
+Safety release. Updating is recommended, above all if you open lists made by other people.
+
+### Security
+- Lists (`.phonexis`) are no longer trusted: a pick is reduced to its YouTube video ID and the link is rebuilt from it, so a crafted list cannot pass options to yt-dlp or extra lines to JDownloader. Anything that is not a YouTube video is dropped and the song goes back in the queue.
+- A list that points to files on a network server asks before contacting it.
+- The readable key file left behind by Phonexis V1 can be deleted, on a yes, once its keys are stored encrypted.
+
+### Your work
+- Opening another list, a playlist or a folder asks before replacing a list in progress and keeps a copy of it in the `backups` folder (last 20), which *Open list* can reopen. *New session* keeps a copy too.
+- Picking another video after a download now replaces the file Phonexis made. A file it did not make is left alone and the new video gets " (2)".
+- Songs with the same file name saved to one folder each get their own file, in downloads and in *Rename & archive*.
+- *Rename & archive* never overwrites a file unless that is your setting, goes on when one file is locked and says which, and can always be undone, even after an interruption.
+- A damaged cache or session no longer stops the app from starting: it is put aside and Phonexis starts. If it still cannot start, it says why and closes completely.
+- One unreadable setting no longer resets all the others. API keys that cannot be read are put aside, with a notice.
+
+### Fixes
+- FFmpeg could hang a download for good on damaged audio files.
+- One unusable folder no longer stops the whole download run.
+- Signed in to Windows twice with the same user, Phonexis could use a whole CPU core.
+- Closing the preview while it was loading showed an error.
+- Lists with files on a sleeping or missing drive no longer freeze the window.
+
 ## 3.0.1
+
+Not released on its own: these changes ship with 3.0.2.
+
 
 - **Update check:** at startup Phonexis asks GitHub Releases for the latest version and shows a banner when there is a newer one, with *Download* (the right file for this copy: the installer for installed copies, the single exe for portable ones), *What's new* and *Skip this version*. Also *Check for updates* in About, and an on/off switch in Settings › General. Nothing is sent but the request. The check lives in a new platform-neutral `Phonexis.Core` library, ready for future macOS and Linux builds.
 - **One window at a time:** opening a list while Phonexis is already open hands it to the open window (and brings it forward) instead of starting a second copy on the same data.

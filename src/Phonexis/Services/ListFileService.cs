@@ -46,12 +46,9 @@ public static class ListFileService
         {
             throw new InvalidDataException("Not a Phonexis list.", ex);
         }
-        if (state?.Songs == null || state.Songs.Count == 0 || state.Songs.Any(s => string.IsNullOrWhiteSpace(s.OriginalTitle)))
-            throw new InvalidDataException("Not a Phonexis list.");
-
-        foreach (var s in state.Songs.Where(s => string.IsNullOrWhiteSpace(s.Query)))
-            s.Query = s.OriginalTitle;
-        return state;
+        if (!SessionSanitizer.Clean(state)) throw new InvalidDataException("Not a Phonexis list.");
+        SessionSanitizer.ForgetOwnership(state!);
+        return state!;
     }
 
     /// <summary>A fresh list from a folder scan: titles with the audio files they came from.</summary>

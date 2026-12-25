@@ -155,7 +155,7 @@
   "ExtractorEmpty": "Keine passenden Audiodateien in diesem Ordner.",
 
   "ResumePromptTitle": "Sitzung fortsetzen?",
-  "NewSessionConfirm": "Aktuelle Sitzung verwerfen und neu beginnen?",
+  "NewSessionConfirm": "Mit einer leeren Liste neu beginnen? Eine Kopie der aktuellen bleibt in den Sicherungen.",
   "SessionSaved": "Sitzung gespeichert.",
 
   "EditQueryTitle": "Suchanfrage bearbeiten",
@@ -335,5 +335,15 @@
   "UpdateCheckFailed": "GitHub ist nicht erreichbar. Später erneut versuchen.",
   "UpdateUpToDateFormat": "Du hast die neueste Version ({0}).",
   "CheckUpdatesSetting": "Beim Start nach Updates suchen",
-  "CheckUpdatesHint": "Fragt beim Start bei GitHub nach der neuesten Phonexis-Version und zeigt einen Hinweis, wenn es eine neuere gibt. Sonst wird nichts gesendet."
+  "CheckUpdatesHint": "Fragt beim Start bei GitHub nach der neuesten Phonexis-Version und zeigt einen Hinweis, wenn es eine neuere gibt. Sonst wird nichts gesendet.",
+
+  "ReplaceQueueConfirmFormat": "In der aktuellen Liste sind {0} von {1} Titeln erledigt. Ersetzen?\n\nEine Kopie bleibt erhalten und lässt sich mit Liste öffnen wieder laden, aus\n{2}",
+  "BackupFailedConfirm": "Die aktuelle Liste konnte nicht in den Sicherungsordner kopiert werden. Fortfahren und sie verlieren?",
+  "NetworkPathsConfirmFormat": "Diese Liste verweist auf Dateien im Netzwerk: {0}\n\nBeim Suchen wird deine Windows-Anmeldung an diesen Computer gesendet. Nur zustimmen, wenn du ihn kennst.\n\nDiese Dateien verwenden?",
+  "KeysUnreadable": "Die gespeicherten API-Schlüssel sind mit diesem Windows-Konto nicht lesbar. Die alte Datei wurde beiseitegelegt, nicht gelöscht. Füge die Schlüssel in den Einstellungen unter API-Schlüssel neu hinzu.",
+  "SessionDamagedFormat": "Die letzte Sitzung war beschädigt und konnte nicht geöffnet werden. Sie liegt jetzt hier:\n{0}",
+  "LegacyKeysConfirmFormat": "Phonexis V1 hat deine API-Schlüssel in einer Datei hinterlassen, die jeder an diesem PC lesen kann:\n{0}\n\nDieselben Schlüssel sind bereits verschlüsselt gespeichert. Lesbare Datei löschen? (Phonexis V1 würde sie erneut brauchen.)",
+  "StartupFailedFormat": "Phonexis konnte nicht starten: {0}\n\nEinzelheiten stehen in\n{1}",
+  "ArchTargetExists": "eine Datei mit diesem Namen ist schon vorhanden",
+  "ArchFailedFormat": "Nicht verschoben: {0}"
 }
